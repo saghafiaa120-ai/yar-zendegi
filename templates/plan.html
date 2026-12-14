@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, heading, empty, date_label, plan_row %}
+{% block title %}بازبینی برنامه{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('plans') }}">برنامه</a> <span aria-hidden="true">/</span> بازبینی نسخه{% endblock %}
+{% block content %}
+{% call heading({'draft':'پیش‌نویس برنامه','approved':'برنامهٔ تأییدشده','rejected':'برنامهٔ ردشده'}[plan.status]) %}
+{% if plan.status == 'draft' %}
+<form method="post" class="button-row">{{ csrf() }}
+  <button class="button primary" name="action" value="approve" type="submit" {% if stale or not plan.items %}disabled{% endif %}>تأیید برنامه</button>
+  <button class="button subtle" name="action" value="reject" type="submit">رد پیش‌نویس</button>
+</form>
+{% else %}<a class="button subtle" href="{{ url_for('plans') }}">بازگشت به برنامه‌ها</a>{% endif %}
+{% endcall %}
+<p class="notice">{{ date_label(plan.start_day) }} تا {{ date_label(plan.end_day) }} · {{ plan.items|length|fa }} جلسه · {{ plan.items|sum(attribute='minutes')|fa }} دقیقه مطالعه</p>
+{% if plan.status == 'draft' and stale %}<p class="notice error" role="alert">ورودی‌ها بعد از ساخت این پیش‌نویس تغییر کرده‌اند. <a href="{{ url_for('plans') }}">پیش‌نویس تازه بساز.</a></p>{% endif %}
+{% if rating %}
+<section class="card section-help">
+  <header class="card-head"><h2>امتیاز تناسب برنامه</h2><strong class="score-chip">{{ rating.score|fa }} از ۱۰۰</strong></header>
+  <p class="hint section-help">{{ rating.scheduled|fa }} از {{ rating.required|fa }} دقیقهٔ موردنیازِ این نسخه برنامه‌ریزی شده. امتیاز از پوشش زمان، مهلت و اولویت محاسبه می‌شود.</p>
+  <div class="rating-factors">{% for name, value in rating.factors %}
+    <div><label>{{ name }} · {{ value|fa }}٪<meter min="0" max="100" value="{{ value }}">{{ value }}%</meter></label></div>
+  {% endfor %}</div>
+</section>
+{% endif %}
+<div class="columns align-start">
+  <section class="card">
+    <header class="card-head"><h2>جلسه‌های مطالعه</h2></header>
+    {% for day, items in grouped|dictsort %}
+    <section class="day-group"><h3>{{ day|dayname }} · {{ date_label(day) }}</h3>
+      {% for item in items|sort(attribute='start_minute') %}
+      {{ plan_row(item) }}
+      {% if plan.status == 'draft' and not stale %}
+      <details class="move-form"><summary>جابه‌جایی {{ item.label }}</summary>
+        <form class="inline-form" method="post">
+          {{ csrf() }}<input type="hidden" name="action" value="move"><input type="hidden" name="item_id" value="{{ item.id }}">
+          <label>تاریخ (میلادی)<input type="date" name="day" min="{{ plan.start_day }}" max="{{ plan.end_day }}" value="{{ item.day }}" required></label>
+          <label>ساعت شروع<input type="time" name="start_time" value="{{ item.start_minute|clock }}" required></label>
+          <button type="submit" class="button subtle">ذخیرهٔ زمان</button>
+        </form>
+      </details>
+      {% endif %}
+      {% endfor %}
+    </section>
+    {% else %}{{ empty('جلسه‌ای در این بازه قرار نگرفت', 'درس‌ها، مهلت‌ها و زمان آزاد را بررسی کن یا بازهٔ دیگری انتخاب کن.') }}{% endfor %}
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>فعالیت‌های بدون ظرفیت</h2></header>
+    {% for item in plan.unallocated %}
+      <div class="list-row"><div class="grow"><b>{{ item.label }}</b><small>{{ item.reason }}</small></div><span class="pill warning">{{ item.minutes|fa }} دقیقه</span></div>
+    {% else %}{{ empty('کاری بدون ظرفیت نماند', 'فعالیت‌های قابل برنامه‌ریزی این بازه را در فهرست جلسه‌ها ببین.') }}{% endfor %}
+  </section>
+</div>
+{% endblock %}

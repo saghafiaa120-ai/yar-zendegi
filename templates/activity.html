@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, heading, empty, date_label, time_label, num, status_label %}
+{% macro outcome_fields(minutes=none) %}
+<div class="form-grid">
+  <label>نتیجه<select name="status"><option value="done">انجام‌شده</option><option value="partial">ناتمام</option><option value="missed">انجام‌نشده</option></select></label>
+  {{ num('minutes', 'مدت واقعی (دقیقه)', minutes, 1, 720, true) }}
+  {{ num('focus', 'تمرکز (از ۱۰۰، اختیاری)', none, 0, 100, true) }}
+  {{ num('energy', 'انرژی (از ۱۰۰، اختیاری)', none, 0, 100, true) }}
+  {{ num('mastery', 'تسلط تازهٔ مبحث (اختیاری)', none, 0, 100, true) }}
+</div>
+<label>یادداشت (اختیاری)<textarea name="note" rows="2" maxlength="400"></textarea></label>
+{% endmacro %}
+{% block title %}ثبت عملکرد{% endblock %}
+{% block breadcrumb %}ثبت عملکرد{% endblock %}
+{% block content %}
+{{ heading('مطالعه و ثبت عملکرد', 'با تایمر زمان بگیر، نتیجهٔ جلسهٔ برنامه را ثبت کن یا مطالعه‌ای را که قبلاً انجام داده‌ای اضافه کن.') }}
+{% include 'study_timer.html' %}
+<div class="columns align-start">
+  <section class="card">
+    <header class="card-head"><h2>جلسه‌های منتظر نتیجه</h2></header>
+    <p class="hint section-help">نتیجهٔ جلسه‌های تأییدشدهٔ برنامه را اینجا ثبت کن تا در شاخص پایبندی دیده شود.</p>
+    {% for item in pending %}
+    <details class="disclosure"><summary><span>{{ item.label }}</span><span class="pill">{{ date_label(item.day) }} · {{ time_label(item.start_minute) }}</span></summary>
+      <form method="post" class="stack" data-outcome>
+        {{ csrf() }}<input type="hidden" name="item_id" value="{{ item.id }}">
+        {{ outcome_fields(item.minutes) }}<div><button class="button primary" type="submit">ذخیرهٔ نتیجه</button></div>
+      </form>
+    </details>
+    {% else %}{{ empty('جلسه‌ای منتظر ثبت نتیجه نیست', 'پس از شروع ساعت جلسه، می‌توانی نتیجه‌اش را اینجا ثبت کنی.') }}{% endfor %}
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>ثبت مطالعهٔ مستقل</h2></header>
+    <p class="hint section-help">اگر مطالعه را بدون تایمر انجام داده‌ای، ساعت شروع و مدت واقعی را اینجا وارد کن.</p>
+    {% if courses %}
+    <form method="post" class="stack" data-outcome data-course-filter>
+      {{ csrf() }}
+      <div class="form-grid">
+        <label>درس<select name="course_id" required><option value="">انتخاب درس</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.name }}</option>{% endfor %}</select></label>
+        <label>مبحث (اختیاری)<select name="topic_id"><option value="">بدون مبحث</option>{% for course in courses %}{% for topic in course.topics %}<option data-course="{{ course.id }}" value="{{ topic.id }}">{{ course.name }} · {{ topic.name }}</option>{% endfor %}{% endfor %}</select></label>
+        <label>آزمون یا تکلیف مرتبط (اختیاری)<select name="task_id"><option value="">بدون فعالیت مرتبط</option>{% for course in courses %}{% for task in course.tasks if not task.done %}<option data-course="{{ course.id }}" value="{{ task.id }}">{{ course.name }} · {{ task.name }}</option>{% endfor %}{% endfor %}</select></label>
+        <label>تاریخ (میلادی)<input type="date" name="day" max="{{ g.today }}" value="{{ g.today }}" required></label>
+        <label>ساعت شروع<input type="time" name="start_time" value="{{ now_minute|clock }}" required></label>
+      </div>
+      {{ outcome_fields() }}
+      <div><button class="button primary" type="submit">ذخیرهٔ مطالعه</button></div>
+    </form>
+    {% else %}
+      {% call empty('ابتدا یک درس بساز', 'هر ثبت مطالعه به یک درس مرتبط است.') %}<a class="button subtle" href="{{ url_for('courses') }}">رفتن به درس‌ها</a>{% endcall %}
+    {% endif %}
+  </section>
+</div>
+<section class="card spaced">
+  <header class="card-head"><h2>ثبت‌های اخیر</h2></header>
+  {% if logs %}
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">درس و مبحث</th><th scope="col">تاریخ</th><th scope="col">زمان واقعی</th><th scope="col">نتیجه</th><th scope="col">یادداشت</th></tr></thead>
+    <tbody>{% for log in logs %}<tr><th scope="row">{{ log.course.name }}{% if log.topic %}<small>{{ log.topic.name }}</small>{% endif %}{% if log.timing %}<small>ثبت‌شده با تایمر</small>{% endif %}</th><td>{{ date_label(log.day) }}</td><td>{% if log.timing %}<span dir="ltr">{{ log.timing.seconds|duration|fa }}</span>{% else %}{{ log.minutes|fa }} دقیقه{% endif %}</td><td>{{ status_label(log.status) }}</td><td>{{ log.note or '—' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('سابقهٔ مطالعه خالی است', 'نتیجهٔ جلسه‌ها و مطالعه‌های مستقل پس از ذخیره اینجا نمایش داده می‌شوند.') }}{% endif %}
+</section>
+{% endblock %}

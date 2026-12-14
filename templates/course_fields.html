@@ -1,0 +1,34 @@
+{% from 'ui.html' import field, num %}
+
+{% macro course_fields(course=none) %}
+<div class="form-grid">
+  {{ field('name', 'نام درس', course.name if course else '', 80) }}
+  {{ field('teacher', 'معلم یا استاد', course.teacher if course else '', 80, true) }}
+  {{ num('importance', 'اهمیت (از ۱۰۰)', course.importance if course else 60, 0, 100) }}
+  {{ num('coefficient', 'ضریب (از ۵)', course.coefficient if course else 3, 1, 5) }}
+  {{ num('target_grade', 'نمرهٔ هدف (از ۲۰)', course.target_grade if course else 18, 0, 20, step='any') }}
+  {{ num('goal_alignment', 'ارتباط با هدف (از ۱۰۰)', course.goal_alignment if course else 50, 0, 100) }}
+</div>
+{{ field('resource', 'منبع آموزشی یا توضیح', course.resource if course else '', 300, true) }}
+{% endmacro %}
+
+{% macro topic_fields(topic=none) %}
+<div class="form-grid">
+  {{ field('name', 'نام مبحث', topic.name if topic else '') }}
+  {{ num('estimate', 'زمان موردنیاز (دقیقه)', topic.estimate if topic else 50, 5, 7200) }}
+  {{ num('mastery', 'تسلط (از ۱۰۰)', topic.mastery if topic else 0, 0, 100) }}
+  {{ num('difficulty', 'سختی (از ۱۰۰)', topic.difficulty if topic else 50, 0, 100) }}
+</div>
+{% endmacro %}
+
+{% macro task_fields(course, task=none) %}
+<div class="form-grid">
+  {{ field('name', 'عنوان', task.name if task else '') }}
+  <label>نوع فعالیت<select name="kind"><option value="exam" {% if task and task.kind == 'exam' %}selected{% endif %}>آزمون</option><option value="assignment" {% if task and task.kind == 'assignment' %}selected{% endif %}>تکلیف</option></select></label>
+  <label>مبحث مرتبط<select name="topic_id"><option value="">کل درس</option>{% for topic in course.topics %}<option value="{{ topic.id }}" {% if task and task.topic_id == topic.id %}selected{% endif %}>{{ topic.name }}</option>{% endfor %}</select></label>
+  <label>تاریخ مهلت (میلادی)<input type="date" name="due" value="{{ task.due if task else g.today }}" required></label>
+  {{ num('estimate', 'زمان موردنیاز (دقیقه)', task.estimate if task else 60, 5, 7200) }}
+  {{ num('grade', 'نمرهٔ واقعی (از ۲۰، اختیاری)', task.grade if task else none, 0, 20, true, 'any') }}
+</div>
+<label class="check"><input type="checkbox" name="done" {% if task and task.done %}checked{% endif %}>آزمون یا تکلیف پایان یافته است</label>
+{% endmacro %}

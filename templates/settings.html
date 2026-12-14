@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, heading, empty, date_label, time_label, field, num %}
+{% block title %}تنظیمات{% endblock %}
+{% block breadcrumb %}تنظیمات{% endblock %}
+{% block content %}
+{{ heading('تنظیمات', 'زمان آزاد، ظرفیت و تعهدهای ثابتت را برای برنامه‌ریز مشخص کن.') }}
+<div class="columns align-start">
+  <div class="stack">
+    <section class="card"><header class="card-head"><h2>پروفایل و ظرفیت</h2></header>
+      <p class="hint section-help">مقطع تحصیلی را برای پیشنهاد نمونه‌سؤال وارد کن. برنامه‌ریز از بازهٔ آزاد، سقف مطالعه و زمان استراحت برای چیدن جلسه‌ها استفاده می‌کند.</p>
+      <form method="post" class="stack">
+        {{ csrf() }}<input type="hidden" name="action" value="profile">
+        <div class="form-grid">
+          {{ field('name', 'نام نمایشی', g.user.name, 80) }}
+          {{ field('timezone', 'منطقهٔ زمانی', g.user.timezone, 80) }}
+          {{ field('background', 'وضعیت تحصیلی (اختیاری)', g.user.background, 180, true) }}
+          {{ field('goal', 'هدف مطالعه (اختیاری)', g.user.goal, 300, true) }}
+          <label>شروع بازهٔ آزاد<input type="time" name="start_time" value="{{ g.user.start_minute|clock }}" required></label>
+          <label>پایان بازهٔ آزاد<input type="time" name="end_time" value="{{ g.user.end_minute|clock }}" required></label>
+          <label>ساعت تمرکز ترجیحی<input type="time" name="focus_time" value="{{ g.user.focus_minute|clock }}" required></label>
+          {{ num('daily_limit', 'سقف مطالعهٔ روزانه (دقیقه)', g.user.daily_limit, 10, 600) }}
+          {{ num('session_minutes', 'مدت مطالعه در هر جلسه (دقیقه)', g.user.session_minutes, 10, 90) }}
+          {{ num('break_minutes', 'استراحت پس از جلسه (دقیقه)', g.user.break_minutes, 0, 30) }}
+          {{ num('reserve_minutes', 'ذخیرهٔ زمان روزانه (دقیقه)', g.user.reserve_minutes, 0, 180) }}
+        </div><div><button type="submit" class="button primary">ذخیرهٔ تنظیمات</button></div>
+      </form>
+    </section>
+    <details class="card">
+      <summary>وزن عوامل اولویت‌بندی</summary>
+      <form method="post" class="stack spaced">
+        {{ csrf() }}<input type="hidden" name="action" value="weights">
+        <p class="hint">وزن صفر، عامل را از محاسبه کنار می‌گذارد.</p>
+        <div class="form-grid">{% for name, label in factor_names.items() %}{{ num(name, label, g.user.weights[name], 0, 100) }}{% endfor %}</div>
+        <div><button type="submit" class="button primary">ذخیرهٔ وزن‌ها</button></div>
+      </form>
+    </details>
+  </div>
+  <div class="stack">
+    <section class="card" id="weekly-rest">
+      <header class="card-head"><h2>روزهای استراحت هفتگی</h2></header>
+      <p class="hint section-help">روزهایی را انتخاب کن که هر هفته می‌خواهی از برنامهٔ هوشمند آزاد باشند. برای استراحت در یک تاریخ خاص، از <a href="{{ url_for('calendar') }}">تقویم</a> استفاده کن.</p>
+      <form method="post" class="stack">
+        {{ csrf() }}<input type="hidden" name="action" value="weekly-rest">
+        <div class="rest-options">{% for index in [5,6,0,1,2,3,4] %}
+        <label class="check"><input type="checkbox" name="weekday" value="{{ index }}"{% if index in rest_weekdays %} checked{% endif %}>{{ weekdays[index] }}</label>
+        {% endfor %}</div>
+        <div><button class="button primary" type="submit">ذخیرهٔ روزهای استراحت</button></div>
+      </form>
+    </section>
+    <section class="card"><header class="card-head"><h2>تعهدهای ثابت</h2></header>
+      <p class="hint section-help">ساعت کلاس، کار یا قرارهای ثابت را وارد کن تا برنامه‌ریز این ساعت‌ها را آزاد در نظر نگیرد.</p>
+      <form method="post" class="stack">
+        {{ csrf() }}<input type="hidden" name="action" value="block">
+        <div class="form-grid">
+          {{ field('name', 'عنوان تعهد') }}
+          <label>تاریخ شروع (میلادی)<input type="date" name="day" value="{{ g.today }}" required></label>
+          <label>ساعت شروع<input type="time" name="start_time" required></label>
+          <label>ساعت پایان<input type="time" name="end_time" required></label>
+        </div>
+        <label class="check"><input type="checkbox" name="weekly">هر هفته در همین روز تکرار شود</label>
+        <div><button type="submit" class="button subtle">افزودن تعهد</button></div>
+      </form>
+      <div class="spaced">
+        {% for block in blocks %}
+        <div class="list-row"><div class="grow"><b>{{ block.name }}</b><small>{{ date_label(block.day) }} · {{ time_label(block.start_minute) }} تا {{ time_label(block.end_minute) }}{% if block.weekly %} · تکرار هفتگی{% endif %}</small></div>
+        <form method="post">{{ csrf() }}<input type="hidden" name="action" value="remove-block"><input type="hidden" name="block_id" value="{{ block.id }}"><button class="button subtle" type="submit" aria-label="حذف {{ block.name }}">حذف</button></form></div>
+        {% else %}<p class="hint">تعهدی ثبت نشده است.</p>{% endfor %}
+      </div>
+    </section>
+    <section class="card"><header class="card-head"><h2>حساب و داده‌ها</h2></header>
+      <p class="hint section-help">از این بخش می‌توانی نسخه‌ای از اطلاعات حسابت دریافت کنی.</p>
+      <a class="button subtle" href="{{ url_for('export_data') }}">دریافت داده‌ها (JSON)</a>
+      <details class="spaced">
+        <summary>حذف حساب</summary>
+        <form method="post" action="{{ url_for('delete_account') }}" class="stack spaced">
+          {{ csrf() }}<p class="hint">با تأیید حذف، حساب و داده‌های وابسته از پایگاه داده پاک می‌شوند.</p>
+          <label>گذرواژه<input type="password" dir="ltr" name="password" maxlength="128" autocomplete="current-password" required></label>
+          <div><button type="submit" class="button danger">حذف دائم حساب</button></div>
+        </form>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}

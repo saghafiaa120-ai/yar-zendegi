@@ -1,0 +1,27 @@
+services:
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://zendegios:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db/zendegios
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5000:5000"
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: zendegios
+      POSTGRES_USER: zendegios
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zendegios -d zendegios"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - zendegios-db:/var/lib/postgresql/data
+volumes:
+  zendegios-db:

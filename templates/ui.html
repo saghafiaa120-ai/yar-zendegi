@@ -1,0 +1,37 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro heading(title, description='') %}
+<header class="page-heading"><div><h1>{{ title }}</h1>{% if description %}<p>{{ description }}</p>{% endif %}</div>{% if caller is defined %}<div class="heading-actions">{{ caller() }}</div>{% endif %}</header>
+{% endmacro %}
+
+{% macro date_label(day) %}<time data-calendar datetime="{{ day }}" title="{{ day }}">{{ day|fa }}</time>{% endmacro %}
+{% macro time_label(value) %}<time class="clock" dir="ltr">{{ value|clock|fa }}</time>{% endmacro %}
+
+{% macro empty(title, body) %}
+<div class="empty"><span class="empty-mark" aria-hidden="true">◇</span><h3>{{ title }}</h3><p>{{ body }}</p>{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{% endmacro %}
+
+{% macro metric(icon, label, value, unit='', theme='olive') %}
+<div class="metric card"><span class="metric-icon {{ theme }}" aria-hidden="true">{{ icon }}</span><span class="metric-label">{{ label }}</span><strong>{{ value|fa }} {% if unit %}<small>{{ unit }}</small>{% endif %}</strong></div>
+{% endmacro %}
+
+{% macro num(name, label, value, low, high, optional=false, step=1) %}
+<label>{{ label }}<input type="number" name="{{ name }}" min="{{ low }}" max="{{ high }}" step="{{ step }}"{% if value is not none %} value="{{ value }}"{% endif %}{% if not optional %} required{% endif %}></label>
+{% endmacro %}
+
+{% macro field(name, label, value='', length=100, optional=false) %}
+<label>{{ label }}<input name="{{ name }}" maxlength="{{ length }}" value="{{ value or '' }}"{% if not optional %} required{% endif %}></label>
+{% endmacro %}
+
+{% macro status_label(status) %}
+<span class="pill {{ 'success' if status == 'done' else 'warning' if status in ['missed','partial'] else 'muted-pill' }}">{{ statuses.get(status, 'ثبت‌نشده') }}</span>
+{% endmacro %}
+
+{% macro plan_row(item) %}
+<div class="list-row">
+  <span class="time-chip">{{ time_label(item.start_minute) }}</span>
+  <div class="grow"><b>{{ item.label }}</b><small>{{ item.course.name }} · {{ item.minutes|fa }} دقیقه</small></div>
+  {% if item.retired %}<span class="pill muted-pill">جایگزین شده</span>
+  {% elif item.outcome %}{{ status_label(item.outcome.status) }}{% endif %}
+</div>
+{% endmacro %}

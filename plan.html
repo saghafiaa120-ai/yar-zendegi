@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="طرح تعاملی محصول، معماری و نقشهٔ راه یار زندگی">
+<title>طرح محصول یار زندگی | Yar-e Zendegi</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css');
+:root {
+  color-scheme: light;
+  --page:#f5f4ed; --paper:#fffdf6; --tint:#eef0e3; --tint-strong:#e7eadb;
+  --ink:#252c1d; --muted:#5e6451; --line:#dbded0; --accent:#4b5a31;
+  --accent-strong:#46552d; --green:#3b5f46; --green-bg:#e6ede1;
+  --shadow:0 12px 40px #29301a0a; --radius:22px;
+}
+[data-theme="dark"] {
+  color-scheme:dark;
+  --page:#20231a; --paper:#282c21; --tint:#30372a; --tint-strong:#3b462e;
+  --ink:#f0f0e3; --muted:#b8c0aa; --line:#424839; --accent:#d2dfa7;
+  --accent-strong:#d2dfa7; --green:#a9d8b0; --green-bg:#294032; --shadow:none;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:105px; }
+body { margin:0; background:var(--page); color:var(--ink); font-family:Vazirmatn,Tahoma,sans-serif; font-size:15px; line-height:1.75; }
+h1,h2,h3,h4,p,ol,ul { margin:0; }
+ul,ol { padding-inline-start:1.4em; }
+a { color:inherit; }
+button,input,select { font:inherit; }
+button { cursor:pointer; }
+button,a,input,select,summary { -webkit-tap-highlight-color:transparent; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+[hidden] { display:none !important; }
+.wrap { width:min(1224px,calc(100% - 88px)); margin-inline:auto; }
+.skip { position:fixed; z-index:20; inset:8px 8px auto auto; transform:translateY(-150%); }
+.skip:focus { transform:none; }
+.topbar { position:sticky; top:0; z-index:10; background:var(--paper); border-bottom:1px solid var(--line); }
+.top-inner { display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:72px; }
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; flex:none; }
+.brand-mark { display:grid; place-items:center; width:40px; height:40px; border-radius:13px; background:#55673a; color:#fffdf6; font:25px/1 system-ui; }
+.brand strong,.brand small { display:block; line-height:1.25; }
+.brand strong { font-size:17px; }
+.brand small { color:var(--muted); font:11px/1.35 system-ui; letter-spacing:.04em; margin-top:3px; }
+.nav { display:flex; flex-wrap:nowrap; align-items:center; gap:3px; }
+.nav a { white-space:nowrap; text-decoration:none; padding:7px 10px; font-size:13px; color:var(--muted); border-radius:8px; }
+.nav a:hover,.nav a[aria-current] { color:var(--accent); background:var(--tint); }
+.top-actions { display:flex; gap:8px; align-items:center; }
+.icon-button { min-width:38px; min-height:38px; padding:0 8px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); }
+.button { font-weight:700; font-size:13px; border:1px solid var(--line); background:var(--paper); color:var(--ink); padding:9px 16px; text-decoration:none; border-radius:11px; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; }
+.button.primary { background:#46552d; border-color:#46552d; color:#fffdf6; }
+.button:hover,.icon-button:hover { border-color:var(--accent); }
+.button.primary:hover { background:#354322; }
+.hero { position:relative; isolation:isolate; display:grid; grid-template-columns:1.05fr .95fr; align-items:center; min-height:410px; margin-block:32px 38px; padding:38px 48px; gap:22px; background:radial-gradient(ellipse at 18% 80%,var(--tint-strong),transparent 72%),var(--tint); border:1px solid var(--line); border-radius:30px; overflow:hidden; }
+.eyebrow { color:var(--accent); font-size:12px; font-weight:800; letter-spacing:.01em; }
+.hero .eyebrow { display:inline-flex; align-items:center; gap:8px; padding:4px 11px; border-radius:30px; background:var(--paper); border:1px solid var(--line); }
+.hero .eyebrow::before { content:''; width:7px; height:7px; border-radius:50%; background:#849550; box-shadow:0 0 0 3px #84955026; }
+h1 { margin-top:15px; font-size:clamp(34px,4.7vw,64px); line-height:1.22; font-weight:850; letter-spacing:-.055em; }
+h1 span { color:var(--accent-strong); }
+.hero-copy p { margin-top:14px; max-width:48ch; font-size:15px; color:var(--muted); line-height:1.95; }
+.hero-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:23px; }
+.hero-art { position:relative; direction:ltr; width:100%; min-height:280px; display:grid; place-items:center; isolation:isolate; }
+.art-field { position:absolute; inset:0; z-index:-1; background:radial-gradient(circle,#85945759 1px,transparent 1.5px) center/16px 16px; mask-image:radial-gradient(ellipse,#000 20%,transparent 73%); }
+.orbit { position:absolute; inset:50% auto auto 50%; width:var(--w); height:var(--h); border:1px solid #85945783; border-radius:50%; transform:translate(-50%,-50%) rotate(var(--angle)); }
+.orbit::after { content:''; position:absolute; top:13%; left:13%; width:8px; height:8px; border-radius:50%; background:#798a50; box-shadow:0 0 0 5px #adb98332; }
+.orbit.one { --w:66%; --h:68%; --angle:-30deg; }
+.orbit.two { --w:67%; --h:64%; --angle:29deg; }
+.orbit.three { --w:77%; --h:82%; --angle:0deg; border-style:dashed; opacity:.65; }
+.art-core { display:grid; place-content:center; justify-items:center; gap:3px; width:132px; aspect-ratio:1; border-radius:35px; background:linear-gradient(145deg,#758951,#4a5b32 82%); color:#fffdf6; box-shadow:0 0 0 9px #a0ae7541,0 0 0 18px #a0ae7527,0 16px 27px #3c4a2c45; transform:rotate(-8deg); }
+.art-core span { line-height:1; font:48px/1 system-ui; }
+.art-core strong { font:700 12px/1.5 system-ui; letter-spacing:.04em; }
+.art-node { direction:rtl; position:absolute; display:flex; align-items:center; gap:8px; padding:8px 11px; border-radius:12px; font-size:12px; font-weight:750; white-space:nowrap; background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow); }
+.art-node b,.feature-icon { display:grid; place-items:center; border-radius:9px; width:28px; height:28px; color:var(--accent); background:var(--tint-strong); font:700 16px/1 system-ui; }
+.art-node.study { top:15%; right:7%; }.art-node.plan { top:27%; left:1%; }.art-node.report { bottom:12%; right:10%; }
+.art-star { position:absolute; color:#82924e; font:20px/1 system-ui; bottom:17%; left:18%; }
+.section { margin-block:48px; }
+.section-head { margin-bottom:18px; }
+h2 { font-size:clamp(24px,3vw,34px); letter-spacing:-.035em; line-height:1.35; }
+h3 { font-size:17px; line-height:1.5; }
+h4 { font-size:14px; }
+.section-head p,.muted { color:var(--muted); }
+.section-head p { margin-top:5px; max-width:76ch; }
+.grid { display:grid; gap:14px; }
+.grid.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.grid.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.card,.panel { background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+.card { padding:19px 21px; }
+.card p,.card li { color:var(--muted); font-size:14px; }
+.card h3 + p,.card h3 + ul,.card h3 + ol { margin-top:6px; }
+.feature-title { display:flex; align-items:center; gap:9px; }
+.feature-icon { flex:none; width:34px; height:34px; }
+.feature-icon.green { color:var(--green); background:var(--green-bg); }
+.feature-icon.gold { color:#8b5813; background:#fff0d6; }
+.panel { overflow:hidden; }
+.panel-content { padding:20px 24px; }
+.tabs { display:flex; gap:6px; padding:12px 16px; overflow-x:auto; border-bottom:1px solid var(--line); scrollbar-width:thin; }
+.tabs [role="tab"] { flex:none; border:1px solid transparent; border-radius:9px; background:none; color:var(--muted); padding:7px 12px; font-size:13px; font-weight:700; }
+.tabs [role="tab"]:hover,.tabs [aria-selected="true"] { color:var(--accent); background:var(--tint); border-color:var(--line); }
+.preview-frame { background:var(--page); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.preview-bar,.preview-note { display:flex; gap:10px; justify-content:space-between; align-items:center; color:var(--muted); font-size:12px; padding:8px 14px; }
+.preview-bar { background:var(--paper); border-bottom:1px solid var(--line); }
+.dots { letter-spacing:3px; color:var(--accent); }
+.preview-note { padding-inline:0; margin-bottom:6px; }
+.tag { display:inline-block; border-radius:25px; padding:3px 9px; background:var(--tint); color:var(--accent); font-size:11px; font-weight:800; }
+.tag.green { background:var(--green-bg); color:var(--green); }
+.app-layout { display:grid; grid-template-columns:145px 1fr; min-height:340px; }
+.app-side { background:var(--paper); padding:15px 10px; border-inline-end:1px solid var(--line); }
+.app-side strong { display:block; margin-bottom:14px; }
+.app-side span { display:block; margin-bottom:5px; padding:5px 8px; color:var(--muted); font-size:12px; }
+.app-side .selected { color:var(--accent); background:var(--tint); border-radius:7px; font-weight:800; }
+.app-body { padding:16px; min-width:0; }
+.app-heading { margin-bottom:12px; }
+.stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+.mini { padding:11px; border:1px solid var(--line); background:var(--paper); border-radius:10px; }
+.mini small { color:var(--muted); display:block; }
+.mini strong { font-size:18px; }
+.app-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:8px; }
+.sample-line { display:flex; align-items:center; justify-content:space-between; gap:5px; border-bottom:1px solid var(--line); padding-block:6px; font-size:12px; }
+.sample-line:last-child { border-bottom:0; }
+.bars { display:flex; align-items:end; justify-content:space-around; gap:5px; height:86px; margin-top:8px; }
+.bar { display:grid; grid-template-rows:1fr auto; justify-items:center; height:100%; min-width:10px; }
+.bar::before { content:''; align-self:end; width:clamp(9px,2.4vw,25px); height:var(--value); border-radius:4px 4px 0 0; background:#818d55; }
+.bar small { font-size:9px; }
+.app-caption { margin-top:9px; color:var(--muted); font-size:13px; }
+.progress { background:var(--tint); width:min(110px,22%); min-width:32px; height:6px; border-radius:20px; overflow:hidden; }
+.progress i { display:block; background:#75884d; width:var(--value); height:100%; }
+.flow { display:flex; align-items:stretch; gap:6px; margin-block:13px; }
+.flow-node { flex:1 1 0; display:grid; align-content:center; min-width:0; padding:10px 8px; border:1px solid var(--line); background:var(--tint); border-radius:10px; text-align:center; font-size:13px; font-weight:750; }
+.flow-node small { color:var(--muted); font-weight:400; font-size:11px; }
+.flow-arrow { align-self:center; color:var(--accent); }
+.table-wrap { overflow:auto; }
+table { border-collapse:collapse; text-align:start; width:100%; font-size:13px; }
+th,td { border-bottom:1px solid var(--line); padding:10px; text-align:start; vertical-align:top; }
+th { background:var(--tint); font-weight:800; }
+td { color:var(--muted); }
+tr:last-child td { border-bottom:0; }
+code { font:12px/1.45 Consolas,monospace; color:var(--accent); overflow-wrap:anywhere; }
+.spaced { margin-top:14px; }
+.section-tabs-body { min-height:147px; }
+.phase-meta { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:6px; }
+.calc { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(195px,.55fr); gap:18px; align-items:start; }
+.formula { display:block; padding:9px 12px; border-radius:8px; background:var(--tint); margin-block:9px 12px; text-align:left; }
+.calc-controls { display:grid; grid-template-columns:1fr auto; align-items:center; gap:9px; margin-bottom:9px; }
+select,input[type="number"] { border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); padding:5px 9px; }
+.calc-controls select { min-width:0; }
+.factor { display:grid; grid-template-columns:1fr 54px 60px; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+.factor:first-child { border:0; }
+.factor input { width:100%; min-width:0; padding-inline:3px; text-align:center; }
+.calc details { margin-top:8px; }
+details summary { cursor:pointer; color:var(--accent); font-weight:750; padding-block:6px; }
+.score-card { background:var(--tint); border:1px solid var(--line); border-radius:16px; min-height:172px; padding:15px; }
+.score-card output { display:block; font-size:46px; font-weight:850; line-height:1.25; color:var(--accent); }
+.score-card p,.score-card ol { font-size:13px; }
+.score-card ol { margin-top:6px; color:var(--muted); }
+.stack { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+.stack span { border:1px solid var(--line); background:var(--tint); border-radius:7px; padding:3px 9px; color:var(--accent); font-size:12px; }
+.callout { padding:16px 20px; background:var(--tint); border-inline-start:3px solid var(--accent); border-radius:11px; color:var(--muted); }
+.callout strong { color:var(--ink); }
+footer { background:var(--paper); border-top:1px solid var(--line); padding-block:27px; color:var(--muted); font-size:13px; }
+.footer-inner { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.footer-inner p + p { margin-top:4px; }
+@media (max-width:1000px) {
+  .wrap { width:calc(100% - 48px); }
+  .top-inner { gap:8px; }
+  .nav a { padding-inline:6px; }
+  .hero { padding-inline:30px; min-height:365px; }
+}
+@media (max-width:770px) {
+  html { scroll-padding-top:123px; }
+  .wrap { width:calc(100% - 30px); }
+  .top-inner { flex-wrap:wrap; min-height:0; padding-top:9px; }
+  .nav { order:3; width:100%; overflow:auto; padding-bottom:7px; scrollbar-width:thin; }
+  .nav a { padding-inline:9px; }
+  .hero { margin-block:19px 28px; padding:22px 18px; grid-template-columns:1fr; gap:4px; }
+  h1 { font-size:clamp(32px,8.5vw,54px); }
+  .hero-art { width:min(420px,100%); margin-inline:auto; min-height:222px; }
+  .art-core { width:100px; border-radius:25px; }
+  .art-core span { font-size:35px; }
+  .hero .art-node { padding:5px 7px; }
+  .section { margin-block:32px; }
+  .grid.three { grid-template-columns:1fr; }
+  .panel-content { padding:12px; }
+  .flow { flex-wrap:wrap; }
+  .flow-node { flex-basis:26%; }
+}
+@media (max-width:500px) {
+  .grid.two,.calc { grid-template-columns:1fr; }
+  .app-layout { grid-template-columns:1fr; min-height:0; }
+  .app-side { display:none; }
+  .app-body { padding:8px; }
+  .app-grid { grid-template-columns:1fr; }
+  .stats { gap:4px; }
+  .mini { padding:7px; }
+  .mini strong { font-size:15px; }
+  .preview-note { align-items:start; }
+}
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media print {
+  :root,[data-theme="dark"] { color-scheme:light; --page:#fffdf6; --paper:#fffdf6; --tint:#f1f1e7; --tint-strong:#e7eadb; --ink:#252c1d; --muted:#555e48; --line:#dbded0; --accent:#45552e; --accent-strong:#45552e; --shadow:none; }
+  .wrap { width:100%; }
+  .topbar,.hero-art,.hero-actions,.tabs,.footer-inner a,.skip,.calc-controls,.calc details { display:none; }
+  .hero { display:block; min-height:0; margin:0 0 16px; padding:16px; }
+  h1 { font-size:30px; }
+  .section { margin-block:18px; }
+  .section [role="tabpanel"][hidden] { display:block !important; }
+  .card,.mini,.flow,.score-card { break-inside:avoid; }
+  h2,h3 { break-after:avoid; }
+}
+</style>
+</head>
+<body>
+<a href="#main" class="button skip">رفتن به محتوای اصلی</a>
+<header class="topbar">
+  <div class="wrap top-inner">
+    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">✦</span><span><strong>یار زندگی</strong><small dir="ltr">Yar-e Zendegi</small></span></a>
+    <nav class="nav" aria-label="بخش‌های طرح">
+      <a href="#overview" aria-current="location">نمای کلی</a><a href="#preview">پیش‌نمایش</a><a href="#roadmap">نقشهٔ راه</a><a href="#architecture">معماری و داده</a><a href="#engine">موتور هوشمند</a><a href="#release">انتشار</a>
+    </nav>
+    <div class="top-actions">
+      <button id="theme" class="icon-button" type="button" aria-label="تم تاریک" aria-pressed="false" title="تغییر تم">☾</button>
+      <button id="print" class="button" type="button">چاپ طرح</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-copy">
+      <div class="eyebrow">طرح محصول · آمادهٔ بررسی</div>
+      <h1 id="title">زندگی‌ات،<br><span>با برنامه‌ای برای تو</span></h1>
+      <p>یار زندگی؛ زندگی‌ات را می‌شناسد، برایش برنامه می‌سازد و در مسیر پیشرفت همراهت می‌ماند.</p>
+      <div class="hero-actions"><a class="button primary" href="#preview">دیدن پیش‌نمایش <span aria-hidden="true">←</span></a><a class="button" href="#roadmap">مرور نقشهٔ راه</a></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-field"></div><span class="orbit one"></span><span class="orbit two"></span><span class="orbit three"></span>
+      <div class="art-core"><span>✦</span><strong>Yar-e Zendegi</strong></div>
+      <div class="art-node study"><b>≡</b> شناخت کاربر</div><div class="art-node plan"><b>▦</b> برنامه‌ریزی پویا</div><div class="art-node report"><b>↗</b> تحلیل عملکرد</div><span class="art-star">✧</span>
+    </div>
+  </section>
+
+  <section id="overview" class="section" aria-labelledby="overview-title">
+    <div class="section-head"><h2 id="overview-title">نمای کلی یار زندگی</h2><p>یار زندگی یک پلتفرم متن‌باز برای برنامه‌ریزی تحصیل، کار و زندگی شخصی است. نسخهٔ اولیه چرخهٔ شناخت کاربر، برنامه‌ریزی و بازبینی عملکرد تحصیلی را کامل می‌کند.</p></div>
+    <div class="grid three">
+      <article class="card"><h3 class="feature-title"><span class="feature-icon" aria-hidden="true">◎</span> شناخت کاربر</h3><p>معارفهٔ مرحله‌ای و قابل ویرایش، با هدف‌ها، برنامهٔ روزانه، عادت‌ها، تمرکز و وضعیت تحصیلی.</p></article>
+      <article class="card"><h3 class="feature-title"><span class="feature-icon green" aria-hidden="true">▦</span> برنامه‌ریزی قابل توضیح</h3><p>اولویت‌دهی از صفر تا صد، توزیع کارها در زمان آزاد و پیشنهاد اصلاح با تغییر شرایط.</p></article>
+      <article class="card"><h3 class="feature-title"><span class="feature-icon gold" aria-hidden="true">↗</span> یادگیری از عملکرد</h3><p>ثبت نتیجهٔ واقعی هر جلسه، مقایسه با برنامه و بهبود تدریجی تخمین زمان و انتخاب ساعت مطالعه.</p></article>
+    </div>
+  </section>
+
+  <section id="preview" class="section" aria-labelledby="preview-title">
+    <div class="section-head"><h2 id="preview-title">پیش‌نمایش رابط کاربری</h2><p>سه نمای پیشنهادی برای نسخهٔ اولیه. همهٔ اعداد، نام درس‌ها و فعالیت‌های این بخش دادهٔ نمونهٔ طراحی هستند.</p></div>
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="نمایش صفحهٔ پیشنهادی">
+        <button type="button" role="tab" id="pv-dashboard" aria-controls="view-dashboard" aria-selected="true">داشبورد</button>
+        <button type="button" role="tab" id="pv-courses" aria-controls="view-courses" aria-selected="false" tabindex="-1">درس‌ها</button>
+        <button type="button" role="tab" id="pv-plan" aria-controls="view-plan" aria-selected="false" tabindex="-1">برنامهٔ هوشمند</button>
+      </div>
+      <div class="panel-content">
+        <div class="preview-note"><span class="tag">نمونهٔ طراحی</span><span>برای دیدن هر نما، زبانهٔ آن را انتخاب کنید.</span></div>
+        <div id="view-dashboard" role="tabpanel" aria-labelledby="pv-dashboard" tabindex="0">
+          <div class="preview-frame">
+            <div class="preview-bar"><strong>Yar-e Zendegi / داشبورد</strong><span class="dots" aria-hidden="true">•••</span></div>
+            <div class="app-layout">
+              <aside class="app-side"><strong>✦ یار زندگی</strong><span class="selected">داشبورد</span><span>درس‌ها</span><span>برنامه</span><span>گزارش عملکرد</span><span>تنظیمات</span></aside>
+              <div class="app-body">
+                <h3 class="app-heading">مرور امروز</h3>
+                <div class="stats"><div class="mini"><small>اولویت فعلی</small><strong>ریاضی</strong></div><div class="mini"><small>مطالعهٔ مفید</small><strong>۸۰ دقیقه</strong></div><div class="mini"><small>پایبندی هفته</small><strong>۷۵٪</strong></div></div>
+                <div class="app-grid"><div class="mini"><h4>برنامهٔ امروز</h4><div class="sample-line"><span>مرور حد و پیوستگی</span><b>۰۹:۰۰</b></div><div class="sample-line"><span>تمرین حرکت‌شناسی</span><b>۱۰:۱۰</b></div><div class="sample-line"><span>مرور واژگان</span><b>۱۶:۳۰</b></div></div>
+                  <div class="mini"><h4>مطالعهٔ هفتگی</h4><div class="bars" role="img" aria-label="دقایق نمونه از شنبه تا جمعه، به ترتیب ۴۵، ۶۵، ۵۸، ۸۰، ۶۶، ۸۵ و ۴۸"><span class="bar" style="--value:45%"><small>ش</small></span><span class="bar" style="--value:65%"><small>ی</small></span><span class="bar" style="--value:58%"><small>د</small></span><span class="bar" style="--value:80%"><small>س</small></span><span class="bar" style="--value:66%"><small>چ</small></span><span class="bar" style="--value:85%"><small>پ</small></span><span class="bar" style="--value:48%"><small>ج</small></span></div></div></div>
+              </div>
+            </div>
+          </div>
+          <p class="app-caption">داشبورد محصول همچنین تقویم، اهداف، امتحان‌های نزدیک، درس‌های نیازمند توجه، عقب‌افتادگی و پیشنهاد روز را نشان می‌دهد. چیدمان و نمایش بخش‌ها در تنظیمات ذخیره می‌شود.</p>
+        </div>
+        <div id="view-courses" role="tabpanel" aria-labelledby="pv-courses" tabindex="0" hidden>
+          <div class="preview-frame">
+            <div class="preview-bar"><strong>Yar-e Zendegi / درس‌ها / ریاضی</strong><span class="tag">امتحان در ۴ روز</span></div>
+            <div class="app-body">
+              <h3 class="app-heading">ریاضی</h3>
+              <div class="stats"><div class="mini"><small>تسلط فعلی</small><strong>۴۵٪</strong></div><div class="mini"><small>نمرهٔ هدف</small><strong>۱۸ از ۲۰</strong></div><div class="mini"><small>زمان مطالعهٔ ثبت‌شده</small><strong>۳ ساعت</strong></div></div>
+              <div class="mini"><h4>مبحث‌ها و میزان تسلط</h4><div class="sample-line"><b>حد و پیوستگی</b><span class="progress" aria-hidden="true"><i style="--value:40%"></i></span><span>۴۰٪</span></div><div class="sample-line"><b>مشتق</b><span class="progress" aria-hidden="true"><i style="--value:65%"></i></span><span>۶۵٪</span></div><div class="sample-line"><b>کاربرد مشتق</b><span class="progress" aria-hidden="true"><i style="--value:30%"></i></span><span>۳۰٪</span></div></div>
+            </div>
+          </div>
+          <p class="app-caption">نمای درس به ثبت و ویرایش استاد، ضریب و اهمیت، نمره‌ها، آزمون‌ها، تکالیف، منابع و ثبت عملکرد هر مبحث دسترسی می‌دهد. آخرین مرور، قوت و ضعف و درصد پیشرفت از دادهٔ ثبت‌شده محاسبه می‌شوند.</p>
+        </div>
+        <div id="view-plan" role="tabpanel" aria-labelledby="pv-plan" tabindex="0" hidden>
+          <div class="preview-frame">
+            <div class="preview-bar"><strong>Yar-e Zendegi / برنامهٔ هوشمند</strong><span class="tag">پیش‌نویس پیشنهادی</span></div>
+            <div class="app-body">
+              <h3 class="app-heading">برنامه برای دو ساعت زمان آزاد</h3>
+              <div class="mini">
+                <div class="sample-line"><b>۰۹:۰۰–۰۹:۲۵</b><span>تمرین ریاضی · امتحان نزدیک</span></div><div class="sample-line"><b>۰۹:۲۵–۰۹:۳۰</b><span>استراحت کوتاه</span></div><div class="sample-line"><b>۰۹:۳۰–۰۹:۵۵</b><span>مرور ریاضی · موعد مرور فاصله‌دار</span></div><div class="sample-line"><b>۰۹:۵۵–۱۰:۱۰</b><span>استراحت بلند</span></div><div class="sample-line"><b>۱۰:۱۰–۱۰:۳۵</b><span>تمرین فیزیک · زمان تمرکز بالا</span></div><div class="sample-line"><b>۱۰:۳۵–۱۱:۰۰</b><span>زمان ذخیره برای جبران یا استراحت</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="app-caption">در محصول، کاربر می‌تواند نسخهٔ پیشنهادی را تأیید، ویرایش یا رد کند. پس از ثبت عقب‌افتادگی، پیش‌نویس تازه همراه با دلیل تغییرها و فعالیت‌های بدون ظرفیت نمایش داده می‌شود.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="roadmap" class="section" aria-labelledby="roadmap-title">
+    <div class="section-head"><h2 id="roadmap-title">نقشهٔ راه توسعه</h2><p>ورود به هر مرحله به احراز معیار خروج مرحلهٔ پیش وابسته است. مرحلهٔ ساخت پس از تأیید این طرح آغاز می‌شود.</p></div>
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="مراحل توسعه">
+        <button type="button" role="tab" id="tab-mvp" aria-controls="phase-mvp" aria-selected="true">نسخهٔ اولیه</button>
+        <button type="button" role="tab" id="tab-life" aria-controls="phase-life" aria-selected="false" tabindex="-1">مدیریت زندگی</button>
+        <button type="button" role="tab" id="tab-assistant" aria-controls="phase-assistant" aria-selected="false" tabindex="-1">دستیار و شخصی‌سازی</button>
+        <button type="button" role="tab" id="tab-public" aria-controls="phase-public" aria-selected="false" tabindex="-1">انتشار عمومی</button>
+      </div>
+      <div class="panel-content section-tabs-body">
+        <div role="tabpanel" id="phase-mvp" aria-labelledby="tab-mvp" tabindex="0">
+          <div class="phase-meta"><h3>نسخهٔ اولیهٔ کاربردی</h3><span class="tag green">پس از تأیید</span></div>
+          <ol>
+            <li>زیرساخت و داده: حساب امن، مهاجرت پایگاه داده، تنظیمات، معارفه و ویرایش پروفایل.</li>
+            <li>گردش کار تحصیل: مدیریت درس، مبحث، امتحان، تکلیف، نمره و ثبت مطالعه، تمرکز و انجام فعالیت.</li>
+            <li>موتور: اولویت قابل توضیح، برنامهٔ روزانه و افق هفتگی و ماهانه، پیش‌نویس قابل ویرایش و بازحل پس از تغییر.</li>
+            <li>اعتبارسنجی: داشبورد، گزارش از دادهٔ ثبت‌شده، خروجی داده، حذف حساب و تست انتهابه‌انتها.</li>
+          </ol>
+          <p class="spaced muted"><strong>معیار خروج</strong> یک کاربر تازه بتواند درس و امتحان وارد کند، برنامهٔ بدون تداخل بگیرد، انجام یا عقب‌افتادگی را ثبت کند و در گزارش و برنامهٔ بازبینی‌شده نتیجه را ببیند.</p>
+        </div>
+        <div role="tabpanel" id="phase-life" aria-labelledby="tab-life" tabindex="0" hidden>
+          <div class="phase-meta"><h3>گسترش مدیریت زندگی</h3><span class="tag">پس از نسخهٔ اولیه</span></div>
+          <p>افزودن کارهای روزانه، هدف‌های شخصی، پروژه، عادت، خواب، ورزش، کتاب، اوقات فراغت، درآمد و هزینه، خاطرات، مناسبت‌ها، مسئولیت‌ها و ثبت اختیاری زمان شبکه‌های اجتماعی.</p>
+          <p class="spaced muted">کارهای زمان‌دار و یادآوری‌ها به برنامه‌ریز می‌رسند. خواب و زمان استفاده از شبکه‌های اجتماعی فقط در صورت فعال‌سازی کاربر در تحلیل ظرفیت نقش می‌گیرند. برای مالی و خاطرات، فقط هدف یا یادآوری انتخاب‌شده وارد برنامه می‌شود. XP، سطح، دستاورد، چالش روزانه، استمرار و هدف هفتگی با امکان روز استراحت طراحی می‌شوند.</p>
+          <p class="spaced muted"><strong>معیار خروج</strong> فعالیت شخصی و تحصیلی از یک تقویم بدون تداخل استفاده کنند و هر بخش بتواند ثبت‌ها و یادآوری‌های خودش را مدیریت کند.</p>
+        </div>
+        <div role="tabpanel" id="phase-assistant" aria-labelledby="tab-assistant" tabindex="0" hidden>
+          <div class="phase-meta"><h3>دستیار، تحلیل تطبیقی و شخصی‌سازی</h3><span class="tag">نسخهٔ آینده</span></div>
+          <p>پرسش دربارهٔ اولویت، آمادگی، پیشرفت و عملکرد از دادهٔ مجاز پاسخ می‌گیرد. درخواست‌هایی مانند «امروز فقط دو ساعت وقت دارم»، «فردا را سبک‌تر کن» و «برای امتحان‌های هفتهٔ بعد برنامه بساز» به عملیات ساخت پیش‌نویس تبدیل می‌شوند.</p>
+          <p class="spaced muted">پاسخ همراه با علت، بازهٔ داده و اعلام کمبود شواهد است. تحلیل تطبیقی و Ollama اختیاری پس از ارزیابی، همراه با کنترل دسترسی جزئی‌تر، عرضه می‌شوند.</p>
+          <p class="spaced muted"><strong>معیار خروج</strong> پاسخ‌ها با دادهٔ تحت دسترسی قابل بازبینی باشند و تغییر برنامه فقط پس از تأیید کاربر ثبت شود.</p>
+        </div>
+        <div role="tabpanel" id="phase-public" aria-labelledby="tab-public" tabindex="0" hidden>
+          <div class="phase-meta"><h3>آماده‌سازی انتشار عمومی</h3><span class="tag">نسخهٔ پایدار</span></div>
+          <p>تکمیل PWA، نمودار تعاملی، بازبینی دسترس‌پذیری، RTL/LTR، فارسی و انگلیسی، تقویم شمسی و میلادی، تم روشن و تاریک و تنظیم رنگ‌بندی در موبایل و دسکتاپ.</p>
+          <p class="spaced muted"><strong>معیار خروج</strong> راه‌اندازی مستقل با Docker Compose، عبور CI، اجرای دموی برچسب‌دار، مستندات دوزبانه و بررسی مجوز وابستگی‌ها.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture" class="section" aria-labelledby="architecture-title">
+    <div class="section-head"><h2 id="architecture-title">معماری و مدل داده</h2><p>برنامه‌ریز، تحلیل رفتار و دستیار پشت قراردادهای مستقل قرار می‌گیرند. رابط فقط از API مجاز کاربر استفاده می‌کند.</p></div>
+    <div class="panel panel-content">
+      <h3>جریان درخواست و بازخورد</h3>
+      <div class="flow" aria-label="رابط به API وصل است. API داده را از پایگاه داده می‌گیرد، تحلیل و برنامه‌ریزی می‌کند و پیش‌نویس را برای تأیید کاربر برمی‌گرداند.">
+        <div class="flow-node">رابط کاربر<small>Next.js / PWA</small></div><span class="flow-arrow" aria-hidden="true">←</span><div class="flow-node">API و کنترل دسترسی<small>FastAPI</small></div><span class="flow-arrow" aria-hidden="true">↔</span><div class="flow-node">داده و تاریخچه<small>SQLAlchemy / PostgreSQL</small></div><span class="flow-arrow" aria-hidden="true">←</span><div class="flow-node">تحلیل و حل زمان‌بندی<small>Analytics / OR-Tools</small></div><span class="flow-arrow" aria-hidden="true">←</span><div class="flow-node">بازبینی کاربر<small>پیش‌نویس و ثبت نتیجه</small></div>
+      </div>
+      <p class="muted">نتیجهٔ ثبت‌شده دوباره وارد چرخهٔ تحلیل می‌شود. API داده‌های یک نسخه را به کار پس‌زمینه می‌دهد و خروجی را به‌عنوان پیش‌نویس ثبت می‌کند. اگر نسخهٔ مبنا در این فاصله تغییر کرده باشد، تأیید نیازمند بازبینی دوباره است. دستیار از همین سرویس‌ها با دسترسی محدود استفاده می‌کند.</p>
+      <div class="stack" aria-label="پشتهٔ فنی">
+        <span>Next.js</span><span>TypeScript</span><span>Tailwind CSS</span><span>Python / FastAPI</span><span>PostgreSQL</span><span>SQLAlchemy / Alembic</span><span>Google OR-Tools</span><span>Pandas / NumPy</span><span>Scikit-learn</span><span>Recharts</span><span>Ollama · اختیاری</span><span>Docker Compose</span><span>GitHub Actions</span>
+      </div>
+    </div>
+    <div class="grid two spaced">
+      <article class="card"><h3>معارفه و تنظیمات کاربر</h3><p>سن، وضعیت تحصیلی، پایه یا رشته، کار و ساعات آن، زمان خواب و بیداری، ساعات آزاد و تمرکز، عادت‌ها و محدودیت‌ها در پروفایل قابل ویرایش ذخیره می‌شوند. هدف‌های کوتاه‌مدت و بلندمدت، اهداف نمره، علاقه یا ضعف در درس، نمرهٔ قبلی، امتحان بعدی، اهمیت درس و تخمین زمان در اجزای مربوط ثبت می‌شوند. معارفه امکان تکمیل تدریجی دارد.</p></article>
+      <article class="card"><h3>حریم خصوصی و احراز هویت</h3><p>گذرواژه با Argon2id هش می‌شود. نشست با کوکی HttpOnly، Secure و سیاست SameSite مناسب نگهداری می‌شود و عملیات تغییردهنده بررسی CSRF دارند. TLS، محدودیت نرخ و جداسازی داده با کنترل مالکیت در سرویس و سیاست ردیفی پایگاه داده پیش‌بینی شده‌اند. مالی و خاطرات با رمزگذاری و مجوز محدود طراحی می‌شوند. خروجی ساختاریافته، فرایند حذف حساب با چرخهٔ نگهداری مشخص برای پشتیبان‌ها، مجوز دستیار برای هر دسته و رضایت صریح پیش از پردازش خارجی در تنظیمات قرار می‌گیرند.</p></article>
+    </div>
+    <div class="panel panel-content spaced">
+      <h3 class="app-heading">موجودیت‌ها و رابطه‌ها</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">حوزه</th><th scope="col">موجودیت‌ها و کلید ارتباط</th><th scope="col">داده‌های اصلی</th></tr></thead>
+          <tbody>
+            <tr><td>حساب و ظرفیت</td><td><code dir="ltr">users → profiles, availability_rules, commitments, consents</code></td><td>ناحیهٔ زمانی، زبان، تقویم، خواب، انرژی ترجیحی، پنجرهٔ آزاد، زمان‌های ثابت و مجوزهای دستیار</td></tr>
+            <tr><td>تحصیل</td><td><code dir="ltr">courses → topics, grades, exams, assignments, resources</code></td><td>نام استاد، نمرهٔ هدف و مقیاس، ضریب، اهمیت، تسلط و حجم مبحث، تاریخ امتحان، سابقهٔ مرور</td></tr>
+            <tr><td>اهداف و برنامه</td><td><code dir="ltr">goals → tasks; plans → plan_versions → plan_items</code></td><td>وضعیت، زمان، مهلت، پیوند با درس یا مبحث، علت اولویت، نسخهٔ مبنا، ظرفیت استفاده‌نشده و موارد تخصیص‌نیافته</td></tr>
+            <tr><td>عملکرد و گزارش</td><td><code dir="ltr">plan_items → activity_logs; users → daily_checkins, analysis_snapshots</code></td><td>مدت واقعی، انجام یا عدم انجام، نتیجه، تمرکز، انرژی، شاخص‌های پایبندی و منشأ هر تخمین</td></tr>
+            <tr><td>مدیریت زندگی</td><td><code dir="ltr">users → projects, habits, habit_logs, life_logs, transactions, journal_entries, reminders</code></td><td>پیشرفت پروژه، تکرار عادت، داده‌های خواب و فعالیت، امور مالی، یادداشت و یادآوری</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="app-caption">هر دادهٔ شخصی مالک دارد و کلیدهای خارجی والد و مالک را هم‌زمان اعتبارسنجی می‌کنند. زمان‌ها با UTC ذخیره و در منطقهٔ زمانی کاربر تفسیر می‌شوند. تعهدهای تکرارشونده بر پایهٔ ساعت محلی تعریف می‌شوند.</p>
+    </div>
+  </section>
+
+  <section id="engine" class="section" aria-labelledby="engine-title">
+    <div class="section-head"><h2 id="engine-title">موتور هوشمند</h2><p>اولویت، ظرفیت و نتیجهٔ واقعی جداگانه اندازه‌گیری می‌شوند تا کاربر دلیل انتخاب و اثر تغییر داده‌ها را ببیند.</p></div>
+    <div class="panel panel-content">
+      <h3>اولویت‌بندی قابل تنظیم</h3>
+      <p class="muted">هر عامل به بازهٔ صفر تا صد نرمال می‌شود. امتیاز از میانگین وزنی عوامل دارای داده به دست می‌آید. پوشش ورودی‌ها جداگانه گزارش می‌شود. اگر مجموع وزن‌های قابل استفاده صفر باشد، امتیاز نمایش داده نمی‌شود.</p>
+      <code class="formula" dir="ltr">score = Σ(value × weight) / Σ(weight) · 0 ≤ score ≤ 100</code>
+      <div class="calc">
+        <div>
+          <div class="calc-controls">
+            <label for="scenario">سناریوی نمونه</label>
+            <select id="scenario"><option value="math">ریاضی با امتحان نزدیک</option><option value="physics">فیزیک با حجم باقی‌ماندهٔ زیاد</option><option value="sparse">فعالیت با دادهٔ محدود</option></select>
+          </div>
+          <details open>
+            <summary>ویرایش مقدار و وزن عوامل</summary>
+            <div class="factor" aria-hidden="true"><strong>عامل</strong><strong>مقدار</strong><strong>وزن</strong></div>
+            <div id="factors"></div>
+            <p class="app-caption">هر دو ورودی از ۰ تا ۱۰۰ هستند. خالی گذاشتن مقدار، آن عامل را از محاسبه کنار می‌گذارد.</p>
+          </details>
+          <noscript><p class="app-caption">برای آزمودن محاسبهٔ نمونه، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+        </div>
+        <div class="score-card">
+          <span class="tag">آزمایش با دادهٔ نمونه</span>
+          <div id="calculation" aria-live="polite" aria-atomic="true">
+            <output id="score" aria-label="امتیاز اولویت" dir="rtl">—</output>
+            <p id="coverage" class="muted"></p><ol id="reasons"></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid two spaced">
+      <article class="card"><h3>تبدیل داده به عامل اولویت</h3><p>فاصله کمتر تا مهلت، نمرهٔ پایین‌تر از هدف، شکاف تسلط، حجم باقی‌مانده، ضریب و اهمیت بیشتر امتیاز عامل را بالا می‌برند. کندی یادگیری از زمان واقعی مبحث‌های مشابه به دست می‌آید. فاصله از آخرین مرور با میزان تسلط ترکیب می‌شود. سختی، پیوند با هدف و عقب‌افتادگی ورودی جداگانه دارند. فشار کمبود زمان آزاد و تناسب سطح انرژی با فعالیت، با افق برنامه سنجیده می‌شوند. پیام توضیح سهم‌های اصلی و پوشش وزنی داده‌ها را نشان می‌دهد.</p><p class="spaced">قواعد پیش‌فرض پیشنهادی برای بازبینی شامل شکاف تسلط برابر با ۱۰۰ منهای درصد تسلط، و فوریت برابر با ۱۰۰ در موعد و کاهش خطی آن تا صفر در فاصلهٔ ۱۴ روز است. سهم نمرهٔ قبلی از اختلاف مثبت نمره با هدف به نسبت دامنهٔ مقیاس نمره محاسبه می‌شود.</p></article>
+      <article class="card"><h3>ساخت و بازحل برنامه</h3><ol>
+        <li>باز‌ه‌های آزاد را پس از کسر مدرسه، کار، خواب، قرارهای ثابت و استراحت بساز. سقف روزانه و ظرفیت ذخیره را اعمال کن.</li>
+        <li>مباحث حجیم را خرد کن. موعد مرور اولیه را با فاصله‌های پیشنهادی ۱، ۳، ۷ و ۱۴ روز بساز و با آخرین نتیجه تطبیق بده. پومودورو با طول و استراحت قابل تنظیم است.</li>
+        <li>با CP-SAT، تداخل، ظرفیت، وابستگی و مهلت را در قیود لحاظ کن. تابع هدف پوشش اولویت، آمادگی برای چند امتحان، تناسب ساعت تمرکز با دشواری، پایداری برنامه و فاصلهٔ مناسب مرور را متوازن می‌کند. شب امتحان مرور ضروری و خواب در اولویت ظرفیت قرار می‌گیرند.</li>
+        <li>برای روز جای‌گذاری دقیق، برای هفته جلسات روزانه و برای ماه نقاط عطف و ظرفیت هفته‌ها بساز. کمبود ظرفیت را با فهرست موارد تخصیص‌نیافته توضیح بده.</li>
+        <li>با عقب‌افتادگی یا تغییر شرایط، کل افق آینده را با زمان‌های ثابت، کارهای انجام‌شده و ترجیح کاربر دوباره حل کن. پیش‌نویس اختلاف‌ها و دلیل تغییر را برای تأیید، ویرایش یا رد نشان می‌دهد.</li>
+      </ol></article>
+      <article class="card"><h3>مدل تحلیل رفتار</h3><p>Pandas و NumPy مدت واقعی، تکمیل به تفکیک ساعت و روز هفته، بازده نشست کوتاه و نسبت زمان واقعی به تخمین اولیه را تحلیل می‌کنند. شروع با قواعد و پروفایل است. پیشنهاد اولیه برای آستانهٔ تعدیل، پنج جلسهٔ ثبت‌شده در گروه مشابه است. آمار گروه کم‌نمونه به میانگین کلی کاربر نزدیک می‌شود و دادهٔ تازه سهم بیشتری می‌گیرد. مدل Scikit-learn برای تخمین زمان پس از مقایسه با مدل پایه روی بازهٔ زمانی آینده و کاهش خطای واقعی فعال می‌شود. خروجی به تخمین مدت، ظرفیت روز و ساعت پیشنهادی برمی‌گردد.</p></article>
+      <article class="card"><h3>گزارش‌ها و آمادگی آزمون</h3><p>گزارش روزانه، هفتگی و ماهانه زمان واقعی، پایبندی، مقایسهٔ درس‌ها و عادت‌ها، عقب‌افتادگی و فاصلهٔ برنامه با عملکرد را نشان می‌دهد. آمادگی آزمون از پوشش مبحث‌ها، تسلط ثبت‌شده، نمره‌های مرتبط و تازگی مرور به دست می‌آید. همراه تخمین، پوشش شواهد، دلیل و سطح اطمینان نمایش داده می‌شود. در صورت دادهٔ ناکافی، گزارش موارد لازم برای برآورد را نشان می‌دهد.</p></article>
+    </div>
+  </section>
+
+  <section id="release" class="section" aria-labelledby="release-title">
+    <div class="section-head"><h2 id="release-title">آمادگی برای انتشار متن‌باز</h2></div>
+    <div class="grid two">
+      <article class="card"><h3>صفحه‌ها و مسیرهای اصلی</h3><p>معارفه و پروفایل، داشبورد، درس‌ها و جزئیات مبحث، برنامه و تقویم، ثبت عملکرد و گزارش‌ها، و تنظیمات حساب و داده در نسخهٔ اولیه. زندگی شخصی، دستیار و دستاوردها به تناسب مراحل بعد اضافه می‌شوند.</p></article>
+      <article class="card"><h3>کنترل کیفیت و بستهٔ GitHub</h3><p>تست واحد اولویت و محدودیت‌ها، تست یکپارچهٔ حساب، مالکیت و مهاجرت، تست انتهابه‌انتها از ثبت درس تا گزارش، آزمون روی موبایل و بررسی دسترس‌پذیری. بستهٔ انتشار شامل README فارسی و انگلیسی، نصب، مستندات API و معماری و الگوریتم، Docker Compose، CI، CHANGELOG، CONTRIBUTING، SECURITY، تصاویر و دموی قابل اجرا با دادهٔ نمونهٔ برچسب‌دار و قابل حذف است. مجوز پیشنهادی Apache-2.0 پس از بررسی سازگاری وابستگی‌ها نهایی می‌شود.</p></article>
+    </div>
+    <div class="callout spaced"><strong>وضعیت طرح</strong> · در انتظار تأیید محدودهٔ نسخهٔ اولیه، قواعد موتور و مسیر انتشار. شروع پیاده‌سازی به تأیید این طرح وابسته است.</div>
+  </section>
+</main>
+<footer><div class="wrap footer-inner"><div><p><strong>یار زندگی | Yar-e Zendegi</strong></p><p lang="en" dir="ltr">Understand your life. Plan smarter. Live better.</p></div><a href="#main">بازگشت به بالا ↑</a></div></footer>
+
+<script>
+  const root = document.documentElement;
+  const themeButton = document.querySelector('#theme');
+  let savedTheme;
+  try { savedTheme = localStorage.getItem('zendegios-plan-theme'); } catch {}
+  function applyTheme(theme) {
+    const dark = theme === 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    themeButton.setAttribute('aria-pressed', String(dark));
+    themeButton.textContent = dark ? '☀' : '☾';
+  }
+  applyTheme(savedTheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  themeButton.addEventListener('click', () => {
+    const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(theme);
+    try { localStorage.setItem('zendegios-plan-theme', theme); } catch {}
+  });
+  document.querySelector('#print').addEventListener('click', () => window.print());
+
+  document.querySelectorAll('[role="tablist"]').forEach((tabList) => {
+    const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+    function selectTab(selected, focus) {
+      tabs.forEach((tab) => {
+        const active = selected === tab;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+      });
+      if (focus) selected.focus();
+    }
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', (event) => {
+        const index = tabs.indexOf(tab);
+        const nextByKey = {
+          ArrowLeft: (index + 1) % tabs.length,
+          ArrowRight: (index + tabs.length - 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1
+        };
+        if (!Object.hasOwn(nextByKey, event.key)) return;
+        event.preventDefault();
+        selectTab(tabs[nextByKey[event.key]], true);
+      });
+    });
+  });
+
+  const links = Array.from(document.querySelectorAll('.nav a'));
+  function highlightSection() {
+    const active = links.findLast((link) => document.querySelector(link.hash).getBoundingClientRect().top <= 150) ?? links[0];
+    links.forEach((link) => link === active ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'));
+  }
+  addEventListener('scroll', highlightSection, { passive: true });
+  addEventListener('resize', highlightSection);
+  highlightSection();
+
+  const factors = [
+    ['نزدیکی مهلت', 18, 'مهلت نزدیک است'],
+    ['اهمیت', 9, 'فعالیت اهمیت بالایی دارد'],
+    ['ضریب درس', 6, 'درس ضریب بالایی دارد'],
+    ['فاصلهٔ نمره تا هدف', 7, 'نمرهٔ قبلی از هدف فاصله دارد'],
+    ['شکاف تسلط', 14, 'تسلط فعلی نیاز به تقویت دارد'],
+    ['حجم باقی‌مانده', 12, 'حجم کار باقی‌مانده بالاست'],
+    ['کندی یادگیری', 5, 'تخمین زمان یادگیری بالاست'],
+    ['سختی مطالب', 5, 'مطلب دشوار ارزیابی شده است'],
+    ['نیاز به مرور', 5, 'مرور دوباره لازم است'],
+    ['فشار زمان آزاد', 5, 'زمان آزاد نسبت به حجم کار محدود است'],
+    ['مناسب بودن انرژی و تمرکز', 4, 'انرژی و تمرکز برای این فعالیت مناسب است'],
+    ['عقب‌افتادگی', 5, 'بخشی از فعالیت عقب افتاده است'],
+    ['ارتباط با هدف', 5, 'فعالیت با هدف کاربر مرتبط است']
+  ];
+  const scenarios = {
+    math: [94, 88, 85, 68, 78, 82, 62, 76, 63, 71, 72, 48, 87],
+    physics: [55, 81, 75, 58, 68, 96, 80, 83, 69, 78, 63, 70, 77],
+    sparse: [76, 70, null, null, null, 47, null, 58, null, 66, null, 0, 84]
+  };
+  const factorContainer = document.querySelector('#factors');
+  const scenarioSelect = document.querySelector('#scenario');
+  const format = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
+  const scoreOutput = document.querySelector('#score');
+  const reasonList = document.querySelector('#reasons');
+  const coverage = document.querySelector('#coverage');
+  const inputs = factors.map(([name, weight]) => {
+    const row = document.createElement('div');
+    row.className = 'factor';
+    const label = document.createElement('span');
+    label.textContent = name;
+    const [valueInput, weightInput] = ['مقدار', 'وزن'].map((field) => {
+      const input = document.createElement('input');
+      Object.assign(input, { type: 'number', min: '0', max: '100', step: 'any' });
+      input.setAttribute('aria-label', field + ' ' + name);
+      input.addEventListener('input', calculate);
+      return input;
+    });
+    weightInput.value = weight;
+    row.append(label, valueInput, weightInput);
+    factorContainer.append(row);
+    return [valueInput, weightInput];
+  });
+
+  function calculate() {
+    const enabled = inputs.filter(([, weight]) => weight.valueAsNumber > 0);
+    const invalid = inputs.some((pair) => pair.some((input) => !input.validity.valid));
+    reasonList.replaceChildren();
+    if (invalid) {
+      scoreOutput.textContent = '—';
+      coverage.textContent = 'مقدار و وزن باید در بازهٔ صفر تا صد باشند.';
+      return;
+    }
+    const weighted = inputs.flatMap(([value, weight], index) =>
+      Number.isFinite(value.valueAsNumber) && weight.valueAsNumber > 0
+        ? [{ index, value: value.valueAsNumber, weight: weight.valueAsNumber, points: value.valueAsNumber * weight.valueAsNumber }]
+        : []);
+    const sum = weighted.reduce((total, entry) => total + entry.weight, 0);
+    const enabledWeight = enabled.reduce((total, [, weight]) => total + weight.valueAsNumber, 0);
+    if (!sum) {
+      scoreOutput.textContent = '—';
+      coverage.textContent = 'برای محاسبه، دست‌کم یک مقدار با وزن مثبت وارد کنید.';
+      return;
+    }
+    scoreOutput.textContent = format.format(weighted.reduce((total, entry) => total + entry.points, 0) / sum) + ' از ۱۰۰';
+    coverage.textContent = 'پوشش وزنی داده‌ها ' + format.format(100 * sum / enabledWeight) + '٪';
+    weighted.sort((a, b) => b.points - a.points).slice(0, 3).filter(({ points }) => points > 0).forEach(({ index, value, points }) => {
+      const reason = document.createElement('li');
+      const description = value >= 60 ? factors[index][2] : factors[index][0];
+      reason.textContent = description + ' (' + format.format(points / sum) + ' امتیاز)';
+      reasonList.append(reason);
+    });
+  }
+
+  function loadScenario() {
+    scenarios[scenarioSelect.value].forEach((value, index) => {
+      inputs[index][0].value = value ?? '';
+    });
+    calculate();
+  }
+  scenarioSelect.addEventListener('change', loadScenario);
+  loadScenario();
+</script>
+</body>
+</html>

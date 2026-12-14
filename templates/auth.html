@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf %}
+{% block title %}{{ 'ساخت حساب' if registering else 'ورود' }}{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-intro">
+    <h1>برای مطالعه‌ات<br>جا باز کن.</h1>
+    <p>درس‌ها، ساعت‌های آزاد و برنامهٔ مطالعه در یک‌جا.</p>
+    <div class="auth-decoration" aria-hidden="true"></div>
+  </section>
+  <section class="card auth-card">
+    <h2>{{ 'ساخت حساب' if registering else 'ورود به یار زندگی' }}</h2>
+    <form method="post" class="stack">
+      {{ csrf() }}
+      {% if registering %}<label>نام نمایشی<input name="name" autocomplete="name" maxlength="80" required></label>{% endif %}
+      <label>ایمیل<input type="email" name="email" dir="ltr" autocomplete="email" maxlength="254" required></label>
+      <label>گذرواژه<input type="password" name="password" dir="ltr" maxlength="128"{% if registering %} minlength="{{ min_password_length }}"{% endif %} autocomplete="{{ 'new-password' if registering else 'current-password' }}" required></label>
+      {% if registering %}<p class="hint">دست‌کم {{ min_password_length|fa }} نویسه وارد کنید.</p>{% endif %}
+      <button class="button primary" type="submit">{{ 'ساخت حساب' if registering else 'ورود' }}</button>
+    </form>
+    {% if registering %}<a class="text-link" href="{{ url_for('login') }}">ورود با حساب موجود</a>
+    {% else %}<a class="text-link" href="{{ url_for('register') }}">ساخت حساب تازه</a>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import empty %}
+{% block title %}دسترسی به صفحه{% endblock %}
+{% block content %}
+<section class="card">{% call empty(message, '') %}<a class="button primary" href="{{ url_for('dashboard') }}">بازگشت به داشبورد</a>{% endcall %}</section>
+{% endblock %}

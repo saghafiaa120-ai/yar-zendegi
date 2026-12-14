@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, heading, empty, date_label, plan_row %}
+{% block title %}برنامهٔ هوشمند{% endblock %}
+{% block breadcrumb %}برنامهٔ هوشمند{% endblock %}
+{% block content %}
+{{ heading('برنامهٔ هوشمند', 'با زمان آزاد، مهلت‌ها و عملکرد ثبت‌شده، برنامهٔ تازه‌ای برای مطالعه بساز.') }}
+<section class="planner-banner">
+  <div><h2>پیش‌نویس تازه</h2><p>برای بازبرنامه‌ریزی هم بازه را انتخاب کن. برنامهٔ تأییدشده پس از تأیید نسخهٔ تازه به‌روز می‌شود.</p></div>
+  <form method="post" class="inline-form">
+    {{ csrf() }}
+    <label>شروع (میلادی)<input type="date" name="start" min="{{ g.today }}" value="{{ g.today }}" required></label>
+    <label>بازه<select name="horizon"><option value="day">روزانه</option><option value="week" selected>هفتگی</option><option value="month">۳۰ روزه</option></select></label>
+    <button class="button primary" type="submit">✦ تولید پیش‌نویس</button>
+  </form>
+</section>
+<div class="columns align-start">
+  <section class="card">
+    <header class="card-head"><h2>جلسه‌های تأییدشده</h2><a href="{{ url_for('calendar') }}" class="text-link">دیدن تقویم ←</a></header>
+    {% for day, items in grouped.items() %}
+    <section class="day-group"><h3>{{ day|dayname }} · {{ date_label(day) }}</h3>{% for item in items %}{{ plan_row(item) }}{% endfor %}</section>
+    {% else %}{{ empty('تقویم خالی است', 'پیش‌نویس را بازبینی و تأیید کن تا به تقویم اضافه شود.') }}{% endfor %}
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>نسخه‌های اخیر</h2></header>
+    {% for plan in plans %}
+    <div class="list-row"><div class="grow"><a class="row-title" href="{{ url_for('plan_detail', plan_id=plan.id) }}">{{ date_label(plan.start_day) }} تا {{ date_label(plan.end_day) }}</a><small>{{ plan.items|length|fa }} جلسه</small></div><span class="pill {{ 'success' if plan.status == 'approved' else 'muted-pill' if plan.status == 'rejected' else '' }}">{{ {'approved':'تأییدشده','draft':'پیش‌نویس','rejected':'ردشده'}[plan.status] }}</span></div>
+    {% else %}{{ empty('هنوز پیش‌نویسی ساخته نشده', 'از فرم بالای صفحه شروع کن.') }}{% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import heading, num %}
+{% block title %}نمونه‌سؤال {{ course.name }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('course_detail', course_id=course.id) }}">{{ course.name }}</a> / نمونه‌سؤال{% endblock %}
+{% block content %}
+{{ heading('نمونه‌سؤال ' ~ course.name, 'پایه یا مقطع، مبحث و مدت تمرین را مشخص کن تا پیشنهادها دقیق‌تر شوند.') }}
+<div class="columns align-start">
+  <section class="card">
+    <header class="card-head"><h2>پیشنهاد برای {{ suggestion.minutes|fa }} دقیقه</h2></header>
+    <p class="hint section-help">{{ suggestion.suggested }}</p>
+    {% if live %}<h3>نتیجهٔ جست‌وجوی وب</h3>
+    {% for title, url, host in live %}
+      <div class="list-row"><div class="grow"><a class="row-title" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ title }}</a><small dir="ltr">{{ host }}</small></div></div>
+    {% endfor %}
+    {% elif searched and live_enabled %}
+      <p class="hint section-help">{{ 'جست‌وجو فعلاً در دسترس نیست.' if live is none else 'نتیجه‌ای با عنوان مرتبط پیدا نشد.' }}</p>
+    {% endif %}
+    {% if suggestion.resources %}<h3 class="spaced">لینک‌های پیشنهادی برای این مقطع</h3>
+    {% for title, url, host in suggestion.resources %}
+      <div class="list-row"><div class="grow"><a class="row-title" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ title }}</a><small dir="ltr">{{ host }}</small></div></div>
+    {% endfor %}
+    {% endif %}
+    {% if not live and not suggestion.resources %}<p class="hint section-help">برای این ترکیب هنوز لینک مستقیمی در فهرست منابع نیست. عبارت پیشنهادی را در وب جست‌وجو کن.</p>{% endif %}
+    <p class="hint section-help">{{ suggestion.query }}</p>
+    <a class="button subtle" href="{{ suggestion.search_url }}" target="_blank" rel="noopener noreferrer">باز کردن جست‌وجوی وب ↗</a>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>تنظیم پیشنهاد</h2></header>
+    <form method="get" class="stack">
+      <label>پایه یا مقطع<input name="level" maxlength="80" value="{{ level }}" placeholder="مثلاً پایه دهم یا دانشگاه"></label>
+      <label>مبحث<select name="topic"><option value="">کل درس</option>{% for item in course.topics %}<option value="{{ item.id }}"{% if topic and topic.id == item.id %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+      {{ num('minutes', 'زمان تمرین (دقیقه)', suggestion.minutes, 5, 180) }}
+      <p class="hint">زمان اولیه براساس جلسه‌های اخیر این درس پیشنهاد می‌شود. در جست‌وجوی وب، نام درس، مقطع و مبحث انتخابی در عبارت جست‌وجو استفاده می‌شوند.</p>
+      <button class="button primary" type="submit" name="search" value="1">{{ 'جست‌وجو و به‌روزرسانی پیشنهاد' if live_enabled else 'به‌روزرسانی پیشنهاد' }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

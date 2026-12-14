@@ -1,0 +1,29 @@
+{% from 'ui.html' import csrf %}
+<section class="card timer-panel" id="study-timer">
+  <div>
+    <h2>تایمر مطالعه</h2>
+    <p class="hint">درس را انتخاب کن و شروع بزن. با «پایان و ثبت»، زمان واقعی در سابقه و گزارش‌ها ذخیره می‌شود. زمان مکث حساب نمی‌شود.</p>
+    {% if timer %}
+      <p class="timer-course">{{ timer.course.name }}{% if timer.topic %} · {{ timer.topic.name }}{% endif %}</p>
+      <output class="timer-clock" dir="ltr" role="timer" aria-label="مدت مطالعه" data-elapsed="{{ elapsed }}" data-running="{{ 'yes' if timer.running_since is not none else 'no' }}">{{ elapsed|duration|fa }}</output>
+    {% endif %}
+  </div>
+  {% if timer %}
+  <form method="post" action="{{ url_for('study_timer') }}" class="stack">
+    {{ csrf() }}<input type="hidden" name="token" value="{{ timer.token }}">
+    <label>یادداشت پایان جلسه (اختیاری)<textarea name="note" rows="2" maxlength="400"></textarea></label>
+    <div class="button-row">
+      <button class="button primary" type="submit" name="action" value="finish">پایان و ثبت</button>
+      <button class="button subtle" type="submit" name="action" value="{{ 'pause' if timer.running_since is not none else 'resume' }}">{{ 'مکث' if timer.running_since is not none else 'ادامه' }}</button>
+      <button class="button subtle" type="submit" name="action" value="cancel">لغو جلسه</button>
+    </div>
+  </form>
+  {% elif courses %}
+  <form method="post" action="{{ url_for('study_timer') }}" class="inline-form" data-course-filter>
+    {{ csrf() }}
+    <label>درس<select name="course_id" required><option value="">انتخاب درس</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.name }}</option>{% endfor %}</select></label>
+    <label>مبحث (اختیاری)<select name="topic_id"><option value="">بدون مبحث</option>{% for course in courses %}{% for topic in course.topics %}<option data-course="{{ course.id }}" value="{{ topic.id }}">{{ course.name }} · {{ topic.name }}</option>{% endfor %}{% endfor %}</select></label>
+    <button class="button primary" type="submit" name="action" value="start">شروع تایمر</button>
+  </form>
+  {% else %}<a class="button subtle" href="{{ url_for('courses', _anchor='new-course') }}">برای شروع، یک درس اضافه کن</a>{% endif %}
+</section>

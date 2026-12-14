@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import heading, metric, empty, date_label %}
+{% block title %}گزارش عملکرد{% endblock %}
+{% block breadcrumb %}گزارش عملکرد{% endblock %}
+{% block content %}
+{% call heading('گزارش عملکرد', 'زمان برنامه‌ریزی‌شده را با مطالعهٔ واقعی مقایسه کن.') %}
+<nav class="segments" aria-label="بازهٔ گزارش">
+  {% for key, label in [('day','امروز'),('week','۷ روز'),('month','۳۰ روز')] %}
+  <a href="{{ url_for('reports', period=key) }}"{% if period == key %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endcall %}
+<div class="metrics">
+  {{ metric('◷','مطالعهٔ واقعی', total_actual, 'دقیقه', 'mint') }}
+  {{ metric('▦','زمان برنامه', total_planned, 'دقیقه') }}
+  {{ metric('✓','پایبندی به برنامه', adherence, '٪' if adherence is not none else '', 'blue') }}
+  {{ metric('◎','میانگین تمرکز ثبت‌شده', focus, 'از ۱۰۰' if focus is not none else '', 'peach') }}
+</div>
+<div class="columns align-start">
+  <section class="card">
+    <header class="card-head"><h2>برنامه و زمان واقعی</h2>{% if total_actual or total_planned %}<button class="button subtle" type="button" id="download-chart" hidden>دانلود نمودار (PNG)</button>{% endif %}</header>
+    <p class="hint section-help">هر ردیف دقایق برنامهٔ دستی و خودکار همان روز را با زمان واقعی ثبت‌شده مقایسه می‌کند.</p>
+    {% if total_actual or total_planned %}
+    <div class="chart-key"><span class="legend plan-key">برنامه</span><span class="legend actual-key">مطالعهٔ واقعی</span></div>
+    <div class="report-chart" data-chart-period="{{ period }}">
+      {% for day in series %}
+      <div class="chart-row" data-planned="{{ planned[day] }}" data-actual="{{ actual[day] }}"><span>{{ date_label(day) }}</span><div class="chart-lines">
+        <div class="line plan-key" style="--width:{{ (100 * planned[day] / peak)|round }}%"><b>{{ planned[day]|fa }}</b></div>
+        <div class="line actual-key" style="--width:{{ (100 * actual[day] / peak)|round }}%"><b>{{ actual[day]|fa }}</b></div>
+      </div></div>
+      {% endfor %}
+    </div>
+    {% else %}{{ empty('داده‌ای برای این بازه ثبت نشده', 'با تأیید برنامه یا ثبت مطالعه، نمودار در این بازه شکل می‌گیرد.') }}{% endif %}
+  </section>
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><h2>نتیجهٔ جلسه‌های برنامه</h2></header>
+      {% for name, count in [('انجام‌شده',done),('ناتمام',partial),('انجام‌نشده',missed),('در انتظار ثبت',pending)] %}
+      <div class="list-row"><span class="grow">{{ name }}</span><strong>{{ count|fa }}</strong></div>
+      {% endfor %}
+      <p class="hint">پایبندی، سهم جلسه‌های کامل از تمام جلسه‌های تأییدشده‌ای است که زمان شروعشان گذشته است.</p>
+    </section>
+    <section class="card">
+      <header class="card-head"><h2>زمان واقعی به تفکیک درس</h2></header>
+      {% for name, minutes in course_minutes %}<div class="list-row"><span class="grow">{{ name }}</span><span class="pill">{{ minutes|fa }} دقیقه</span></div>
+      {% else %}{{ empty('زمان مطالعه‌ای ثبت نشده', 'مطالعهٔ مستقل و جلسه‌های برنامه هر دو در این جمع دیده می‌شوند.') }}{% endfor %}
+    </section>
+  </div>
+</div>
+{% if readiness %}
+<section class="card spaced">
+  <header class="card-head"><h2>آمادگی برای آزمون‌های پیش رو</h2></header>
+  {% for entry in readiness %}
+  <div class="list-row">
+    <span class="score-chip">{{ entry.score|fa }}{% if entry.score is not none %}٪{% endif %}</span>
+    <div class="grow">
+      <a class="row-title" href="{{ url_for('course_detail', course_id=entry.course.id) }}">{{ entry.exam.name }}</a>
+      {% if entry.score is none %}<small>برای برآورد، مطالعهٔ مبحث یا نمره‌ای در این درس ثبت کن.</small>
+      {% else %}<small>اطمینان {{ entry.confidence }} · {{ entry.reasons|join(' · ')|fa }}</small>{% endif %}
+    </div>
+    <span class="pill">{{ date_label(entry.exam.due) }}</span>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
