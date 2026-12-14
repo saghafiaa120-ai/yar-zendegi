@@ -5,7 +5,7 @@
 {% block breadcrumb %}<a href="{{ url_for('courses') }}">درس‌ها</a> <span aria-hidden="true">/</span> {{ course.name }}{% endblock %}
 {% block content %}
 {% call heading(course.name, course.teacher) %}
-<a class="button primary" href="{{ url_for('practice', course_id=course.id) }}">پیشنهاد نمونه‌سؤال</a>
+<a class="button primary" href="{{ url_for('practice', course_id=course.id) }}">نمونه‌سؤال و تصحیح</a>
 <form method="post">{{ csrf() }}<input type="hidden" name="action" value="archive"><button class="button subtle" type="submit">{{ 'بازیابی درس' if course.archived else 'بایگانی درس' }}</button></form>
 {% endcall %}
 {% if course.archived %}<p class="notice">این درس بایگانی شده است. برای برنامه‌ریزی و ویرایش آن را بازیابی کن.</p>{% endif %}

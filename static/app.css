@@ -127,6 +127,14 @@ button,summary { cursor:pointer; }
 .spaced { margin-top:14px; }
 .muted,.hint { font-size:13px; color:var(--muted); }
 .section-help { margin-bottom:12px; }
+.practice-sheet { max-width:790px; }
+.practice-question { display:grid; justify-items:start; gap:8px; }
+.practice-question h2 { font-size:16px; }
+.practice-question h2 .score-chip { min-width:28px; min-height:28px; margin-inline-end:4px; }
+.practice-expression { color:var(--ink); background:var(--tint-soft); border:1px solid var(--line); padding:6px 12px; border-radius:6px; font-size:18px; max-width:100%; overflow-wrap:anywhere; }
+.practice-choices { border:0; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:4px 12px; }
+.practice-choice input[type="radio"] { width:17px; min-height:0; height:17px; accent-color:var(--accent); }
+.practice-answer { width:min(270px,100%); }
 .homework-alert,.homework-notifications,.homework-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
 .homework-notifications [data-notification-status]:empty { display:none; }
 .homework-item { border-top:1px solid var(--line); padding-block:12px; }

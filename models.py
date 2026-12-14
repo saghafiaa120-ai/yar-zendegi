@@ -53,6 +53,18 @@ class Course(db.Model):
     tasks = db.relationship('Task', order_by='Task.due', lazy='selectin', back_populates='course')
 
 
+class PracticeAttempt(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = owner_column()
+    course_id = db.Column(db.ForeignKey('course.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    kind = db.Column(db.String(25), nullable=False)
+    grade = db.Column(db.Integer)
+    minutes = db.Column(db.Integer, nullable=False)
+    questions = db.Column(db.JSON, nullable=False)
+    results = db.Column(db.JSON(none_as_null=True))
+
+
 class Topic(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = owner_column()

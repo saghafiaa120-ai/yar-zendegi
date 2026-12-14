@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, heading %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('practice', course_id=course.id) }}">تمرین {{ course.name }}</a>{% endblock %}
+{% block content %}
+{% call heading(title, 'تمرین درس ' ~ course.name) %}
+<a class="button subtle" href="{{ url_for('practice', course_id=course.id, grade=attempt.grade, minutes=attempt.minutes, kind=attempt.kind if attempt.kind != 'text' else none) }}">بازگشت به ساخت تمرین</a>
+{% endcall %}
+{% if attempt.results is not none %}
+<div class="notice success"><strong>{{ correct|fa }} از {{ attempt.questions|length|fa }} پاسخ درست · {{ (100 * correct / attempt.questions|length)|round|int|fa }}٪</strong></div>
+{% else %}
+<p class="hint section-help">پاسخ عددی را با رقم فارسی یا انگلیسی، به شکل عدد یا کسر مثل <bdi dir="ltr">۳/۴</bdi> بنویس. بعد از ثبت، تصحیح همهٔ سؤال‌ها را می‌بینی.</p>
+{% endif %}
+{% set labels = {'correct': 'درست', 'wrong': 'نادرست', 'blank': 'بی‌پاسخ', 'format': 'قالب عددی خوانده نشد'} %}
+<form method="post" class="stack practice-sheet">
+  {% if attempt.results is none %}{{ csrf() }}{% endif %}
+  {% for item in attempt.questions %}
+    {% set index = loop.index0 %}
+    <section class="card practice-question">
+      <h2><span class="score-chip">{{ loop.index|fa }}</span> {{ item.prompt }}</h2>
+      {% if item.expression %}<p class="practice-expression" dir="ltr">{{ item.expression|fa }}</p>{% endif %}
+      {% if attempt.results is not none %}
+        {% set result = attempt.results[index] %}
+        <span class="pill {{ 'success' if result.status == 'correct' else 'warning' }}">{{ labels[result.status] }}</span>
+        {% if result.submitted %}<p>پاسخ تو <bdi>{{ result.submitted }}</bdi></p>{% endif %}
+        <p>پاسخ درست <bdi>{{ item.answer|fa }}</bdi></p>
+        <p class="hint">{{ item.explanation|fa }}</p>
+      {% elif item.choices %}
+      <fieldset class="practice-choices">
+        <legend class="hint">یک گزینه را انتخاب کن</legend>
+        {% for choice in item.choices %}<label class="check practice-choice"><input type="radio" name="answer-{{ index }}" value="{{ choice }}"><bdi>{{ choice }}</bdi></label>{% endfor %}
+      </fieldset>
+      {% else %}
+      <label class="practice-answer">پاسخ<input name="answer-{{ index }}" maxlength="200" autocomplete="off" dir="{{ 'ltr' if item.kind == 'number' else 'auto' }}"></label>
+      {% endif %}
+    </section>
+  {% endfor %}
+  {% if attempt.results is none %}<div><button class="button primary" type="submit">ثبت پاسخ‌ها و تصحیح</button></div>{% endif %}
+</form>
+{% endblock %}

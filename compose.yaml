@@ -4,7 +4,6 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://zendegios:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db/zendegios
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
-      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

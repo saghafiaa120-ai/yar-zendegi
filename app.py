@@ -7,6 +7,7 @@ from functools import wraps
 from io import BytesIO
 from math import ceil
 from pathlib import Path
+from random import SystemRandom
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -23,10 +24,12 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from analytics import exam_readiness, rate_plan
 from models import (
     Activity, CalendarEntry, Commitment, Course, DashboardPhoto, DEFAULT_WEIGHTS, HomeworkReminder,
-    Plan, PlanItem, RestDay, StudyTimer, StudyTiming, Task, Topic, User, WeeklyRest, db,
+    Plan, PlanItem, PracticeAttempt, RestDay, StudyTimer, StudyTiming, Task, Topic, User, WeeklyRest, db,
 )
 from planner import FACTOR_NAMES, available_slots, focus_hour, make_work, minutes_now, solve, windows
-from practice import practice_context, web_practice
+from practice import (
+    GRADE_NAMES, TOPICS, detect_grade, generated_questions, grade_answer, recommend_topic, text_questions,
+)
 
 
 class InvalidInput(ValueError):
@@ -51,7 +54,6 @@ def create_app(config=None):
         SQLALCHEMY_DATABASE_URI=database_uri, SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=os.getenv('HTTPS_ONLY') == '1',
         MAX_CONTENT_LENGTH=64 * 1024, SECRET_KEY=os.getenv('SECRET_KEY'),
-        BRAVE_SEARCH_API_KEY=os.getenv('BRAVE_SEARCH_API_KEY'),
     )
     if config:
         app.config.update(config)
@@ -543,29 +545,84 @@ def register_routes(app):
             jobs=[job for job in jobs if job.course_id == course.id and job.release <= g.today],
         )
 
-    @app.get('/courses/<int:course_id>/practice')
+    @app.route('/courses/<int:course_id>/practice', methods=['GET', 'POST'])
     @signed_in
     def practice(course_id):
         course = owned(Course, course_id)
-        default_topic = min(course.topics, key=lambda topic: topic.mastery, default=None)
-        if 'topic' in request.args:
-            topic_id = request.args.get('topic', type=int)
-            default_topic = next((topic for topic in course.topics if topic.id == topic_id), None)
+        values = request.form if request.method == 'POST' else request.args
+        topic = min(course.topics, key=lambda item: item.mastery, default=None)
+        if 'topic' in values:
+            topic_id = values.get('topic', type=int)
+            topic = next((item for item in course.topics if item.id == topic_id), None)
         last_logs = db.session.scalars(records(Activity, course_id=course.id).where(Activity.minutes > 0)
                                       .order_by(Activity.day.desc(), Activity.id.desc()).limit(5)).all()
         habit = round(sum(log.minutes for log in last_logs) / len(last_logs)) if last_logs else g.user.session_minutes
-        minutes = request.args.get('minutes', min(180, max(5, habit)), type=int)
-        minutes = max(5, min(180, minutes))
-        level = request.args.get('level', g.user.background).strip()[:80]
-        topic_name = default_topic.name if default_topic else ''
-        suggestion = practice_context(course.name, level, topic_name, minutes)
-        live = []
-        searched = request.args.get('search') == '1'
-        if searched and app.config['BRAVE_SEARCH_API_KEY']:
-            live = web_practice(app.config['BRAVE_SEARCH_API_KEY'], suggestion['query'], course.name, level, topic_name)
+        grade = values.get('grade', detect_grade(g.user.background, course.name), type=int) if values.get('grade') != '' else None
+        grade = grade if grade in range(1, 14) else None
+        minutes = max(5, min(180, values.get('minutes', habit, type=int)))
+        selected_kind = values.get('kind', '')
+        source = values.get('source', '')[:4000]
+        recommended = recommend_topic(course.name, topic.name if topic else '', grade)
+        if request.method == 'POST':
+            try:
+                minutes = number('minutes', 'زمان تمرین', 5, 180)
+                grade = number('grade', 'پایه', 1, 13, optional=True)
+                action = request.form.get('action')
+                if action == 'from-text':
+                    kind = 'text'
+                    source = field('source', 'متن درس', 4000)
+                    questions = text_questions(source, minutes, SystemRandom())
+                    if not questions:
+                        raise InvalidInput('چند جملهٔ کامل از درس را با نقطه یا خط جدید جدا کن و دوباره امتحان کن.')
+                elif action == 'generate':
+                    kind = selected_kind or recommend_topic(course.name, topic.name if topic else '', grade)
+                    if kind not in TOPICS:
+                        raise InvalidInput('برای این مبحث یک نوع تمرین از فهرست انتخاب کن، یا از متن درس سؤال بساز.')
+                    _, start, end, _ = TOPICS[kind]
+                    if grade is not None and not start <= grade <= end:
+                        raise InvalidInput('این نوع تمرین برای پایهٔ انتخابی پیشنهاد نمی‌شود. موضوع یا پایه را تغییر بده.')
+                    questions = generated_questions(kind, grade, minutes, SystemRandom())
+                else:
+                    abort(400)
+                attempt = PracticeAttempt(
+                    user_id=g.user.id, course_id=course.id, created_at=datetime.now(timezone.utc), kind=kind,
+                    grade=grade, minutes=minutes, questions=questions,
+                )
+                db.session.add(attempt)
+                db.session.commit()
+                return redirect(url_for('practice_attempt', course_id=course.id, attempt_id=attempt.id))
+            except InvalidInput as exc:
+                flash(str(exc), 'error')
+        attempts = db.session.scalars(records(PracticeAttempt, course_id=course.id)
+                                      .order_by(PracticeAttempt.id.desc()).limit(5)).all()
         return render_template(
-            'practice.html', course=course, suggestion=suggestion, topic=default_topic, level=level,
-            searched=searched, live=live, live_enabled=bool(app.config['BRAVE_SEARCH_API_KEY']),
+            'practice.html', course=course, topic=topic, grade=grade, minutes=minutes, recommended=recommended,
+            topics=TOPICS, grades=GRADE_NAMES, kind=selected_kind, source=source, attempts=attempts,
+        )
+
+    @app.route('/courses/<int:course_id>/practice/<int:attempt_id>', methods=['GET', 'POST'])
+    @signed_in
+    def practice_attempt(course_id, attempt_id):
+        course = owned(Course, course_id)
+        attempt = owned(PracticeAttempt, attempt_id, course_id=course.id)
+        if request.method == 'POST':
+            if attempt.results is None:
+                results = []
+                for index, item in enumerate(attempt.questions):
+                    submitted = request.form.get(f'answer-{index}', '').strip()[:200]
+                    results.append({'submitted': submitted, 'status': grade_answer(item, submitted)})
+                db.session.execute(
+                    update(PracticeAttempt).where(
+                        PracticeAttempt.id == attempt.id, PracticeAttempt.user_id == g.user.id,
+                        PracticeAttempt.results.is_(None),
+                    ).values(results=results)
+                )
+                db.session.commit()
+            return redirect(url_for('practice_attempt', course_id=course.id, attempt_id=attempt.id))
+        correct = sum(item['status'] == 'correct' for item in (attempt.results or []))
+        return render_template(
+            'practice_attempt.html', course=course, attempt=attempt, correct=correct,
+            title=TOPICS[attempt.kind][0] if attempt.kind in TOPICS else 'جای‌خالی از متن درس',
         )
 
     @app.route('/homework', methods=['GET', 'POST'])
@@ -796,7 +853,7 @@ def register_routes(app):
 
         payload = {'profile': serialize(g.user)}
         for model in (
-            Course, Topic, Task, HomeworkReminder, Commitment, CalendarEntry, RestDay, WeeklyRest,
+            Course, Topic, Task, HomeworkReminder, Commitment, CalendarEntry, RestDay, WeeklyRest, PracticeAttempt,
             Plan, PlanItem, Activity, StudyTimer, StudyTiming,
         ):
             payload[model.__tablename__] = [serialize(row) for row in db.session.scalars(records(model))]

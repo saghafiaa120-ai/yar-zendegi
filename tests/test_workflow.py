@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 from PIL import Image
 
 from app import create_app
-from models import Activity, CalendarEntry, Course, Plan, PlanItem, StudyTimer, Task, Topic, db
+from models import Activity, CalendarEntry, Course, Plan, PlanItem, PracticeAttempt, StudyTimer, Task, Topic, db
+from practice import grade_answer, question, recommend_topic
 
 
 class StudyClock(datetime):
@@ -207,18 +208,51 @@ class WorkflowTest(unittest.TestCase):
             self.assertIsNone(db.session.get(StudyTimer, 1))
         self.assertIn('data-actual="1.25"', self.client.get('/reports?period=day').text)
 
-    def test_practice_defaults_and_ranked_web_results(self):
+    def test_generated_practice_is_private_and_graded_only_after_submission(self):
         self.seed_course()
         url = '/courses/1/practice'
-        response = self.client.get(url, query_string={'level': 'دهم', 'minutes': 50})
-        self.assertIn('نمونه آزمون جامع نوبت دوم', response.text)
-        self.assertIn('زمان‌دار', response.text)
-        self.assertIn('search.brave.com/search?', response.text)
-        self.app.config['BRAVE_SEARCH_API_KEY'] = 'test'
-        with patch('app.web_practice', return_value=[('نمونه ریاضی دهم', 'https://example.com/q', 'example.com')]) as lookup:
-            response = self.client.get(url, query_string={'level': 'دهم', 'search': 1})
-            lookup.assert_called_once()
-            self.assertIn('https://example.com/q', response.text)
+        self.assertIn('ساخت سؤال و شروع تمرین', self.client.get(url).text)
+        response = self.client.post(url, data={'grade': 12, 'minutes': 12, 'topic': 1, 'action': 'generate'})
+        location = response.location
+        self.assertEqual(location, url + '/1')
+        with self.app.app_context():
+            attempt = db.session.get(PracticeAttempt, 1)
+            self.assertEqual(attempt.kind, 'limit')
+            self.assertEqual(len(attempt.questions), 3)
+            self.assertNotIn(attempt.questions[0]['explanation'], self.client.get(location).text)
+            answers = [item['answer'] for item in attempt.questions]
+        outsider = self.app.test_client()
+        self.register(outsider, 'practice-outsider@example.com')
+        self.assertEqual(outsider.get(location).status_code, 404)
+        submitted = {'answer-0': answers[0], 'answer-1': '1/0'}
+        result = self.client.post(location, data=submitted, follow_redirects=True)
+        self.assertIn('۱ از ۳ پاسخ درست', result.text)
+        self.assertIn('قالب عددی خوانده نشد', result.text)
+        self.assertIn('بی‌پاسخ', result.text)
+        self.assertIn('پاسخ درست', result.text)
+        self.client.post(location, data={'answer-0': '0'})
+        self.assertIn('۱ از ۳ پاسخ درست', self.client.get(location).text)
+
+    def test_practice_from_text_and_equivalent_answers(self):
+        self.seed_course()
+        response = self.client.post('/courses/1/practice', data={
+            'grade': '', 'minutes': 10, 'action': 'from-text',
+            'source': 'گیاهان با فتوسنتز انرژی نور را ذخیره می‌کنند. سلول واحد ساختاری موجودات زنده است.',
+        })
+        self.assertEqual(response.location, '/courses/1/practice/1')
+        with self.app.app_context():
+            attempt = db.session.get(PracticeAttempt, 1)
+            self.assertEqual(attempt.kind, 'text')
+            self.assertEqual(len(attempt.questions), 2)
+            answer = attempt.questions[0]['answer']
+        self.assertIn('۱ از ۲ پاسخ درست', self.client.post(
+            response.location, data={'answer-0': answer}, follow_redirects=True,
+        ).text)
+        question_data = question('کسر', '3/4', 'توضیح')
+        for value in ('۶/۸', '۰٫۷۵', '0.75', '+3/4'):
+            self.assertEqual(grade_answer(question_data, value), 'correct')
+        self.assertEqual(recommend_topic('ریاضی', 'حد و پیوستگی', 12), 'limit')
+        self.assertIsNone(recommend_topic('ریاضی', 'حد و پیوستگی', 7))
 
     def test_homework_reminder_calendar_and_completion(self):
         self.seed_course()
