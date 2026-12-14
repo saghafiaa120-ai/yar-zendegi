@@ -1,4 +1,4 @@
-{% from 'ui.html' import field, num %}
+{% from 'ui.html' import date_input, field, num %}
 
 {% macro course_fields(course=none) %}
 <div class="form-grid">
@@ -26,7 +26,7 @@
   {{ field('name', 'عنوان', task.name if task else '') }}
   <label>نوع فعالیت<select name="kind"><option value="exam" {% if task and task.kind == 'exam' %}selected{% endif %}>آزمون</option><option value="assignment" {% if task and task.kind == 'assignment' %}selected{% endif %}>تکلیف</option></select></label>
   <label>مبحث مرتبط<select name="topic_id"><option value="">کل درس</option>{% for topic in course.topics %}<option value="{{ topic.id }}" {% if task and task.topic_id == topic.id %}selected{% endif %}>{{ topic.name }}</option>{% endfor %}</select></label>
-  <label>تاریخ مهلت (میلادی)<input type="date" name="due" value="{{ task.due if task else g.today }}" required></label>
+  {{ date_input('due', 'تاریخ مهلت (شمسی)', task.due if task else g.today) }}
   {{ num('estimate', 'زمان موردنیاز (دقیقه)', task.estimate if task else 60, 5, 7200) }}
   {{ num('grade', 'نمرهٔ واقعی (از ۲۰، اختیاری)', task.grade if task else none, 0, 20, true, 'any') }}
 </div>

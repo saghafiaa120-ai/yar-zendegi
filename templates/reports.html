@@ -11,10 +11,10 @@
 </nav>
 {% endcall %}
 <div class="metrics">
-  {{ metric('◷','مطالعهٔ واقعی', total_actual, 'دقیقه', 'mint') }}
-  {{ metric('▦','زمان برنامه', total_planned, 'دقیقه') }}
-  {{ metric('✓','پایبندی به برنامه', adherence, '٪' if adherence is not none else '', 'blue') }}
-  {{ metric('◎','میانگین تمرکز ثبت‌شده', focus, 'از ۱۰۰' if focus is not none else '', 'peach') }}
+  {{ metric('clock','مطالعهٔ واقعی', total_actual, 'دقیقه', 'mint') }}
+  {{ metric('calendar-range','زمان برنامه', total_planned, 'دقیقه') }}
+  {{ metric('check-circle','پایبندی به برنامه', adherence, '٪' if adherence is not none else '', 'blue') }}
+  {{ metric('target','میانگین تمرکز ثبت‌شده', focus, 'از ۱۰۰' if focus is not none else '', 'peach') }}
 </div>
 <div class="columns align-start">
   <section class="card">

@@ -3,13 +3,18 @@
 {% block title %}تمرین و تصحیح {{ course.name }}{% endblock %}
 {% block breadcrumb %}<a href="{{ url_for('course_detail', course_id=course.id) }}">{{ course.name }}</a> / تمرین{% endblock %}
 {% block content %}
-{{ heading('تمرین ' ~ course.name, 'پایه و زمان را انتخاب کن، سؤال‌ها را حل کن و پاسخ و روش حل را ببین.') }}
+{{ heading('تمرین ' ~ course.name, 'منبع سؤال را انتخاب کن، سؤال‌ها را حل کن و پاسخ و روش حل را ببین.') }}
 <div class="columns align-start">
   <section class="card">
     <header class="card-head"><h2>ساخت تمرین</h2></header>
-    <form method="post" class="stack">
+    <form method="post" class="stack" data-practice-form>
       {{ csrf() }}
       <div class="form-grid">
+        <label>منبع سؤال<select name="origin" data-origin>
+          <option value="local"{% if origin == 'local' %} selected{% endif %}>سؤال‌ساز محلی (آفلاین)</option>
+          <option value="konkur"{% if origin == 'konkur' %} selected{% endif %}>بانک سؤال واقعی کنکور ۱۴۰۴</option>
+          <option value="web"{% if origin == 'web' %} selected{% endif %}>جستجوی وب + هوش مصنوعی</option>
+        </select></label>
         <label>پایه یا مقطع<select name="grade">
           <option value="">انتخاب آزاد</option>
           {% for name in grades %}<option value="{{ loop.index }}"{% if grade == loop.index %} selected{% endif %}>{{ name }}</option>{% endfor %}
@@ -19,11 +24,14 @@
           {% for item in course.topics %}<option value="{{ item.id }}"{% if topic and topic.id == item.id %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
         </select></label>
         {{ num('minutes', 'زمان تمرین (دقیقه)', minutes, 5, 180) }}
-        <label>نوع تمرین<select name="kind">
+        <label data-kind-field{% if origin != 'local' %} hidden{% endif %}>نوع تمرین<select name="kind">
           <option value="">پیشنهاد خودکار بر اساس درس و پایه</option>
           {% for key, info in topics.items() %}<option value="{{ key }}"{% if kind == key %} selected{% endif %}>{{ info[0] }}</option>{% endfor %}
         </select></label>
       </div>
+      <p class="hint" data-origin-hint="local"{% if origin != 'local' %} hidden{% endif %}>سؤال‌ها از الگوهای درسی همین برنامه و بدون اینترنت ساخته می‌شوند.</p>
+      <p class="hint" data-origin-hint="konkur"{% if origin != 'konkur' %} hidden{% endif %}>سؤال‌های چندگزینه‌ای واقعی از کنکور ۱۴۰۴ بر اساس درس و مبحث انتخاب می‌شوند. بار اول برای دریافت بانک سؤال چند ثانیه اینترنت لازم است.</p>
+      <p class="hint" data-origin-hint="web"{% if origin != 'web' %} hidden{% endif %}>موضوع در ویکی‌پدیا جستجو می‌شود و یک مدل هوش مصنوعی رایگان از متن تازه سؤال می‌سازد. اگر سرویس در دسترس نباشد، سؤال‌ساز محلی جایگزین می‌شود.</p>
       {% if recommended %}<p class="hint">پیشنهاد فعلی {{ topics[recommended][0] }}</p>{% endif %}
       <p class="hint">تعداد سؤال‌ها با زمان تمرین تغییر می‌کند و در هر نوبت حداکثر ۱۰ سؤال ساخته می‌شود.</p>
       <div><button class="button primary" type="submit" name="action" value="generate">ساخت سؤال و شروع تمرین</button></div>
@@ -40,7 +48,10 @@
     <p class="hint section-help">سؤال‌ها و نتیجهٔ تصحیح در سابقهٔ حساب باقی می‌مانند. می‌توانی به تمرین نیمه‌کاره برگردی.</p>
     {% for attempt in attempts %}
     <div class="list-row">
-      <a class="row-title grow" href="{{ url_for('practice_attempt', course_id=course.id, attempt_id=attempt.id) }}">{{ topics[attempt.kind][0] if attempt.kind in topics else 'جای‌خالی از متن درس' }}</a>
+      <div class="grow">
+        <a class="row-title" href="{{ url_for('practice_attempt', course_id=course.id, attempt_id=attempt.id) }}">{{ topics[attempt.kind][0] if attempt.kind in topics else attempt_kinds.get(attempt.kind, 'جای‌خالی از متن درس') }}</a>
+        <small>{{ attempt.created_at|jalali_datetime }} · {{ attempt.minutes|fa }} دقیقه{% if attempt.grade %} · {{ attempt.grade|grade_label }}{% endif %}</small>
+      </div>
       <span class="pill">{{ 'تصحیح‌شده' if attempt.results is not none else 'در انتظار پاسخ' }}</span>
     </div>
     {% else %}<p class="muted">هنوز تمرینی برای این درس ساخته نشده است.</p>{% endfor %}

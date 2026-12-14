@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, heading, date_label, empty %}
+{% from 'ui.html' import csrf, heading, date_label, empty, icon %}
 {% from 'course_fields.html' import course_fields, topic_fields, task_fields %}
 {% block title %}{{ course.name }}{% endblock %}
 {% block breadcrumb %}<a href="{{ url_for('courses') }}">درس‌ها</a> <span aria-hidden="true">/</span> {{ course.name }}{% endblock %}
@@ -14,13 +14,13 @@
 <section class="card section-help">
   <header class="card-head"><h2>تناسب برنامه با این درس</h2><strong class="score-chip">{{ rating.score|fa }} از ۱۰۰</strong></header>
   <p class="hint">{{ rating.scheduled|fa }} از {{ rating.required|fa }} دقیقهٔ موردنیاز این درس در آخرین برنامهٔ مرتبط جا شده است. امتیاز، پوشش زمان، مهلت و اولویت را در نظر می‌گیرد.</p>
-  <a class="text-link" href="{{ url_for('plan_detail', plan_id=plan.id) }}">جزئیات امتیاز برنامه ←</a>
+  <a class="text-link" href="{{ url_for('plan_detail', plan_id=plan.id) }}">جزئیات امتیاز برنامه {{ icon('chevron-left') }}</a>
 </section>
 {% endif %}
 <div class="columns align-start">
   <div class="stack">
     <section class="card">
-      <header class="card-head"><h2>مبحث‌ها</h2>{% if not course.archived %}<a class="text-link" href="#new-topic">افزودن مبحث ←</a>{% endif %}</header>
+      <header class="card-head"><h2>مبحث‌ها</h2>{% if not course.archived %}<a class="text-link" href="#new-topic">افزودن مبحث {{ icon('chevron-left') }}</a>{% endif %}</header>
       <p class="hint">زمان مطالعهٔ ثبت‌شده برای درس {{ course_minutes|fa }} دقیقه</p>
       {% for topic in course.topics %}
       <details class="disclosure"><summary><span>{{ topic.name }}</span><span class="pill">تسلط {{ topic.mastery|fa }}٪</span></summary>
@@ -34,8 +34,8 @@
     </section>
     <section class="card">
       <header class="card-head"><h2>آزمون‌ها و تکلیف‌ها</h2><div class="button-row">
-        {% if not course.archived %}<a class="text-link" href="#new-task">افزودن فعالیت ←</a>{% endif %}
-        <a class="text-link" href="{{ url_for('homework') }}">مدیریت یادآوری تکلیف‌ها ←</a>
+        {% if not course.archived %}<a class="text-link" href="#new-task">افزودن فعالیت {{ icon('chevron-left') }}</a>{% endif %}
+        <a class="text-link" href="{{ url_for('homework') }}">مدیریت یادآوری تکلیف‌ها {{ icon('chevron-left') }}</a>
       </div></header>
       {% for task in course.tasks %}
       <details class="disclosure"><summary><span>{{ task.name }}</span><span class="pill {{ 'success' if task.done else 'warning' if task.due < g.today else '' }}">{{ 'پایان‌یافته' if task.done else date_label(task.due) }}</span></summary>

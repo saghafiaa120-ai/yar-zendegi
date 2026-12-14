@@ -3,7 +3,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block breadcrumb %}<a href="{{ url_for('practice', course_id=course.id) }}">تمرین {{ course.name }}</a>{% endblock %}
 {% block content %}
-{% call heading(title, 'تمرین درس ' ~ course.name) %}
+{% call heading(title, 'تمرین درس ' ~ course.name ~ ' · ' ~ (attempt.created_at|jalali_datetime)) %}
 <a class="button subtle" href="{{ url_for('practice', course_id=course.id, grade=attempt.grade, minutes=attempt.minutes, kind=attempt.kind if attempt.kind != 'text' else none) }}">بازگشت به ساخت تمرین</a>
 {% endcall %}
 {% if attempt.results is not none %}
@@ -18,12 +18,13 @@
     {% set index = loop.index0 %}
     <section class="card practice-question">
       <h2><span class="score-chip">{{ loop.index|fa }}</span> {{ item.prompt }}</h2>
+      {% if item.source %}<p class="hint practice-source">{{ item.source }}</p>{% endif %}
       {% if item.expression %}<p class="practice-expression" dir="ltr">{{ item.expression|fa }}</p>{% endif %}
       {% if attempt.results is not none %}
         {% set result = attempt.results[index] %}
         <span class="pill {{ 'success' if result.status == 'correct' else 'warning' }}">{{ labels[result.status] }}</span>
         {% if result.submitted %}<p>پاسخ تو <bdi>{{ result.submitted }}</bdi></p>{% endif %}
-        <p>پاسخ درست <bdi>{{ item.answer|fa }}</bdi></p>
+        <p>پاسخ درست <bdi>{{ item.answer|fa if item.kind == 'number' else item.answer }}</bdi></p>
         <p class="hint">{{ item.explanation|fa }}</p>
       {% elif item.choices %}
       <fieldset class="practice-choices">

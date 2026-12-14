@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, heading, empty, date_label, plan_row %}
+{% from 'ui.html' import csrf, heading, empty, date_label, date_input, plan_row, icon %}
 {% block title %}برنامهٔ هوشمند{% endblock %}
 {% block breadcrumb %}برنامهٔ هوشمند{% endblock %}
 {% block content %}
@@ -8,14 +8,14 @@
   <div><h2>پیش‌نویس تازه</h2><p>برای بازبرنامه‌ریزی هم بازه را انتخاب کن. برنامهٔ تأییدشده پس از تأیید نسخهٔ تازه به‌روز می‌شود.</p></div>
   <form method="post" class="inline-form">
     {{ csrf() }}
-    <label>شروع (میلادی)<input type="date" name="start" min="{{ g.today }}" value="{{ g.today }}" required></label>
+    {{ date_input('start', 'تاریخ شروع (شمسی)', g.today, minimum=g.today) }}
     <label>بازه<select name="horizon"><option value="day">روزانه</option><option value="week" selected>هفتگی</option><option value="month">۳۰ روزه</option></select></label>
-    <button class="button primary" type="submit">✦ تولید پیش‌نویس</button>
+    <button class="button primary" type="submit">{{ icon('sparkles') }} تولید پیش‌نویس</button>
   </form>
 </section>
 <div class="columns align-start">
   <section class="card">
-    <header class="card-head"><h2>جلسه‌های تأییدشده</h2><a href="{{ url_for('calendar') }}" class="text-link">دیدن تقویم ←</a></header>
+    <header class="card-head"><h2>جلسه‌های تأییدشده</h2><a href="{{ url_for('calendar') }}" class="text-link">دیدن تقویم {{ icon('chevron-left') }}</a></header>
     {% for day, items in grouped.items() %}
     <section class="day-group"><h3>{{ day|dayname }} · {{ date_label(day) }}</h3>{% for item in items %}{{ plan_row(item) }}{% endfor %}</section>
     {% else %}{{ empty('تقویم خالی است', 'پیش‌نویس را بازبینی و تأیید کن تا به تقویم اضافه شود.') }}{% endfor %}

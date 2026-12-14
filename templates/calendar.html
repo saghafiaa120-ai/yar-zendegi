@@ -1,9 +1,9 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, heading, date_label, time_label, field, plan_row %}
+{% from 'ui.html' import csrf, heading, date_label, date_input, time_label, field, plan_row, icon %}
 {% macro entry_fields(entry=none) %}
   <div class="form-grid">
     {{ field('title', 'عنوان', entry.title if entry else '') }}
-    <label>تاریخ (میلادی)<input type="date" name="day" min="1900-01-01" max="2200-12-31" value="{{ entry.day if entry else selected }}" required></label>
+    {{ date_input('day', 'تاریخ (شمسی)', entry.day if entry else selected, calendar_min, calendar_max) }}
     <label>شروع (اختیاری)<input type="time" name="start_time" value="{{ entry.start_minute|clock if entry and entry.start_minute is not none else '' }}"></label>
     <label>پایان (اختیاری)<input type="time" name="end_time" value="{{ entry.end_minute|clock if entry and entry.end_minute is not none else '' }}"></label>
   </div>
@@ -17,7 +17,7 @@
 {% block breadcrumb %}تقویم مطالعه{% endblock %}
 {% block content %}
 {% call heading('تقویم مطالعه', 'جلسه‌های تأییدشده، برنامه‌های دستی و یادداشت‌هایت را کنار هم ببین.') %}
-<a href="#calendar-entry" class="button primary">＋ برنامه یا یادداشت</a>
+<a href="#calendar-entry" class="button primary">{{ icon('plus') }} برنامه یا یادداشت</a>
 {% endcall %}
 <section class="card calendar-week">
   <div class="calendar-toolbar">
@@ -31,13 +31,13 @@
   <nav class="calendar-days" aria-label="انتخاب روز">
     {% for day in days %}
     <a class="calendar-day{% if day in rests %} rest-day{% endif %}" href="{{ url_for('calendar', day=day) }}"{% if day == selected %} aria-current="true"{% endif %}>
-      <small>{{ day|dayname }}</small><time data-calendar="day" datetime="{{ day }}" title="{{ day }}">{{ day.day|fa }}</time>
+      <small>{{ day|dayname }}</small><time datetime="{{ day }}" title="{{ day|jalali_label }}">{{ day|jalali_day }}</time>
       <span class="calendar-day-status">{% if day in rests %}استراحت{% elif entries[day] or planned[day] or deadlines[day] %}{{ (entries[day]|length + planned[day]|length + deadlines[day]|length)|fa }} مورد{% elif day == g.today %}امروز{% endif %}</span>
     </a>
     {% endfor %}
   </nav>
   <form method="get" class="inline-form spaced">
-    <label>رفتن به تاریخ مشخص (میلادی)<input type="date" name="day" min="1900-01-01" max="2200-12-31" value="{{ selected }}" required></label>
+    {{ date_input('day', 'رفتن به تاریخ مشخص (شمسی)', selected, calendar_min, calendar_max) }}
     <button class="button subtle" type="submit">نمایش تاریخ</button>
   </form>
 </section>
@@ -52,7 +52,7 @@
         {{ csrf() }}
         <button class="button subtle" type="submit" name="action" value="{{ 'clear-rest' if selected in overrides else 'rest' }}">{{ 'برداشتن استراحت این روز' if selected in overrides else 'انتخاب این روز برای استراحت' }}</button>
       </form>
-      {% else %}<a class="text-link" href="{{ url_for('settings', _anchor='weekly-rest') }}">ویرایش استراحت هفتگی ←</a>{% endif %}
+      {% else %}<a class="text-link" href="{{ url_for('settings', _anchor='weekly-rest') }}">ویرایش استراحت هفتگی {{ icon('chevron-left') }}</a>{% endif %}
       <p class="hint">برنامه‌ریز در روز استراحت جلسهٔ خودکار نمی‌گذارد. برنامه‌ها و یادداشت‌های دستی در تقویم می‌مانند.</p>
     </div>
     {% for entry in entries[selected] %}

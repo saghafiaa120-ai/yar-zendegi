@@ -16,6 +16,7 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     name = db.Column(db.String(80), nullable=False)
     timezone = db.Column(db.String(80), nullable=False, default='Asia/Tehran')
+    grade = db.Column(db.Integer)
     background = db.Column(db.String(180), nullable=False, default='')
     goal = db.Column(db.String(300), nullable=False, default='')
     start_minute = db.Column(db.Integer, nullable=False, default=540)

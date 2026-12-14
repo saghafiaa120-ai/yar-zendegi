@@ -6,3 +6,4 @@ psycopg[binary]>=3.2,<4
 tzdata>=2025.2
 waitress>=3,<4
 Pillow>=11.3,<13
+jdatetime>=5.2,<6

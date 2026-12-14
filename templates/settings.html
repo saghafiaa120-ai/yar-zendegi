@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, heading, empty, date_label, time_label, field, num %}
+{% from 'ui.html' import csrf, heading, empty, date_label, date_input, time_label, field, num, grade_select %}
 {% block title %}تنظیمات{% endblock %}
 {% block breadcrumb %}تنظیمات{% endblock %}
 {% block content %}
@@ -12,6 +12,7 @@
         {{ csrf() }}<input type="hidden" name="action" value="profile">
         <div class="form-grid">
           {{ field('name', 'نام نمایشی', g.user.name, 80) }}
+          {{ grade_select('grade', g.user.grade, false, 'انتخاب نشده') }}
           {{ field('timezone', 'منطقهٔ زمانی', g.user.timezone, 80) }}
           {{ field('background', 'وضعیت تحصیلی (اختیاری)', g.user.background, 180, true) }}
           {{ field('goal', 'هدف مطالعه (اختیاری)', g.user.goal, 300, true) }}
@@ -53,7 +54,7 @@
         {{ csrf() }}<input type="hidden" name="action" value="block">
         <div class="form-grid">
           {{ field('name', 'عنوان تعهد') }}
-          <label>تاریخ شروع (میلادی)<input type="date" name="day" value="{{ g.today }}" required></label>
+          {{ date_input('day', 'تاریخ شروع (شمسی)', g.today) }}
           <label>ساعت شروع<input type="time" name="start_time" required></label>
           <label>ساعت پایان<input type="time" name="end_time" required></label>
         </div>

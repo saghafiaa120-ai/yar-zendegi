@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, heading, empty, date_label, plan_row %}
+{% from 'ui.html' import csrf, heading, empty, date_label, date_input, plan_row %}
 {% block title %}بازبینی برنامه{% endblock %}
 {% block breadcrumb %}<a href="{{ url_for('plans') }}">برنامه</a> <span aria-hidden="true">/</span> بازبینی نسخه{% endblock %}
 {% block content %}
@@ -33,7 +33,7 @@
       <details class="move-form"><summary>جابه‌جایی {{ item.label }}</summary>
         <form class="inline-form" method="post">
           {{ csrf() }}<input type="hidden" name="action" value="move"><input type="hidden" name="item_id" value="{{ item.id }}">
-          <label>تاریخ (میلادی)<input type="date" name="day" min="{{ plan.start_day }}" max="{{ plan.end_day }}" value="{{ item.day }}" required></label>
+          {{ date_input('day', 'تاریخ جلسه (شمسی)', item.day, plan.start_day, plan.end_day) }}
           <label>ساعت شروع<input type="time" name="start_time" value="{{ item.start_minute|clock }}" required></label>
           <button type="submit" class="button subtle">ذخیرهٔ زمان</button>
         </form>

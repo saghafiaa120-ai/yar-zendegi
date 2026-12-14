@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, heading, empty, date_label, time_label, num, status_label %}
+{% from 'ui.html' import csrf, heading, empty, date_label, date_input, time_label, num, status_label %}
 {% macro outcome_fields(minutes=none) %}
 <div class="form-grid">
   <label>نتیجه<select name="status"><option value="done">انجام‌شده</option><option value="partial">ناتمام</option><option value="missed">انجام‌نشده</option></select></label>
@@ -38,7 +38,7 @@
         <label>درس<select name="course_id" required><option value="">انتخاب درس</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.name }}</option>{% endfor %}</select></label>
         <label>مبحث (اختیاری)<select name="topic_id"><option value="">بدون مبحث</option>{% for course in courses %}{% for topic in course.topics %}<option data-course="{{ course.id }}" value="{{ topic.id }}">{{ course.name }} · {{ topic.name }}</option>{% endfor %}{% endfor %}</select></label>
         <label>آزمون یا تکلیف مرتبط (اختیاری)<select name="task_id"><option value="">بدون فعالیت مرتبط</option>{% for course in courses %}{% for task in course.tasks if not task.done %}<option data-course="{{ course.id }}" value="{{ task.id }}">{{ course.name }} · {{ task.name }}</option>{% endfor %}{% endfor %}</select></label>
-        <label>تاریخ (میلادی)<input type="date" name="day" max="{{ g.today }}" value="{{ g.today }}" required></label>
+        {{ date_input('day', 'تاریخ مطالعه (شمسی)', g.today, maximum=g.today) }}
         <label>ساعت شروع<input type="time" name="start_time" value="{{ now_minute|clock }}" required></label>
       </div>
       {{ outcome_fields() }}

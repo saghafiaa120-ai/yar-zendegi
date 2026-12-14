@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf %}
+{% from 'ui.html' import csrf, grade_select %}
 {% block title %}{{ 'ساخت حساب' if registering else 'ورود' }}{% endblock %}
 {% block content %}
 <div class="auth-layout">
@@ -13,6 +13,7 @@
     <form method="post" class="stack">
       {{ csrf() }}
       {% if registering %}<label>نام نمایشی<input name="name" autocomplete="name" maxlength="80" required></label>{% endif %}
+      {% if registering %}{{ grade_select('grade', none, true, 'انتخاب مقطع تحصیلی') }}{% endif %}
       <label>ایمیل<input type="email" name="email" dir="ltr" autocomplete="email" maxlength="254" required></label>
       <label>گذرواژه<input type="password" name="password" dir="ltr" maxlength="128"{% if registering %} minlength="{{ min_password_length }}"{% endif %} autocomplete="{{ 'new-password' if registering else 'current-password' }}" required></label>
       {% if registering %}<p class="hint">دست‌کم {{ min_password_length|fa }} نویسه وارد کنید.</p>{% endif %}

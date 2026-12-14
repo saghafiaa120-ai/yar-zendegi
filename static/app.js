@@ -7,7 +7,6 @@ try { storedTheme = localStorage.getItem('zendegios-theme'); } catch {}
 function setTheme(dark) {
   root.dataset.theme = dark ? 'dark' : 'light';
   themeButtons.forEach((button) => {
-    button.textContent = dark ? '☀' : '☾';
     button.setAttribute('aria-pressed', String(dark));
   });
 }
@@ -22,15 +21,145 @@ themeButtons.forEach((button) => {
   });
 });
 
-const persianDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
-});
-const persianDay = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', timeZone: 'UTC' });
-document.querySelectorAll('time[data-calendar]').forEach((time) => {
-  const date = new Date(time.dateTime + 'T12:00:00Z');
-  const format = time.dataset.calendar === 'day' ? persianDay : persianDate;
-  if (!Number.isNaN(date.valueOf())) time.textContent = format.format(date);
-});
+const jalaliFields = document.querySelectorAll('[data-jalali-field]');
+if (jalaliFields.length) {
+  const popup = document.createElement('section');
+  popup.id = 'jalali-picker';
+  popup.className = 'date-popup';
+  popup.setAttribute('role', 'dialog');
+  popup.setAttribute('aria-label', 'تقویم شمسی');
+  popup.hidden = true;
+  const chevron = (path) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+  popup.innerHTML = '<header class="date-toolbar"><button type="button" class="icon-button" aria-label="ماه قبل">' + chevron('m9 6 6 6-6 6') + '</button><strong aria-live="polite"></strong><button type="button" class="icon-button" aria-label="ماه بعد">' + chevron('m15 6-6 6 6 6') + '</button></header><div class="date-week" aria-hidden="true"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div><div class="date-days"></div>';
+  document.body.append(popup);
+  const [previous, next] = popup.querySelectorAll('.date-toolbar button');
+  const monthLabel = popup.querySelector('strong');
+  const days = popup.querySelector('.date-days');
+  const faDay = new Intl.NumberFormat('fa-IR', { useGrouping: false });
+  let active;
+  let year;
+  let month;
+  let token = 0;
+
+  function parseJalaliText(raw) {
+    const digits = raw.trim().replace(/[۰-۹٠-٩]/g, (char) => String(char.charCodeAt(0) & 15));
+    const match = digits.match(/^([0-9]{4})[/-]([0-9]{1,2})[/-]([0-9]{1,2})$/);
+    if (!match || Number(match[1]) < 1200 || Number(match[1]) > 1600 ||
+        Number(match[2]) < 1 || Number(match[2]) > 12 || Number(match[3]) < 1 || Number(match[3]) > 31) return '';
+    return [match[1], match[2].padStart(2, '0'), match[3].padStart(2, '0')].join('/');
+  }
+
+  function positionPopup() {
+    if (!active) return;
+    const rect = active.trigger.getBoundingClientRect();
+    const width = popup.offsetWidth;
+    const height = popup.offsetHeight;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    const top = rect.bottom + height + 12 <= window.innerHeight ? rect.bottom + 5 : Math.max(8, rect.top - height - 5);
+    popup.style.left = left + 'px';
+    popup.style.top = top + 'px';
+  }
+
+  function adjacentMonth(step) {
+    const index = year * 12 + month - 1 + step;
+    return [Math.floor(index / 12), index % 12 + 1];
+  }
+
+  function monthAvailable(candidate) {
+    const [y, m] = candidate;
+    const key = y + '/' + String(m).padStart(2, '0');
+    const { min, max } = active.input.dataset;
+    return y >= 1200 && y <= 1600 && (!min || key >= min.slice(0, 7)) && (!max || key <= max.slice(0, 7));
+  }
+
+  async function renderJalaliMonth() {
+    const version = ++token;
+    monthLabel.textContent = 'در حال بارگذاری…';
+    days.replaceChildren();
+    previous.disabled = !monthAvailable(adjacentMonth(-1));
+    next.disabled = !monthAvailable(adjacentMonth(1));
+    positionPopup();
+    const url = new URL(active.field.dataset.url, window.location.href);
+    url.searchParams.set('year', year);
+    url.searchParams.set('month', month);
+    try {
+      const response = await fetch(url);
+      if (!response.ok || response.redirected) throw new Error('Date picker unavailable');
+      const result = await response.json();
+      if (version !== token || !active) return;
+      monthLabel.textContent = result.label;
+      for (let index = 0; index < result.offset; index++) days.append(document.createElement('span'));
+      const selected = parseJalaliText(active.input.value);
+      const { min, max } = active.input.dataset;
+      for (let day = 1; day <= result.days; day++) {
+        const key = [year, month, day].map((value) => String(value).padStart(2, '0')).join('/');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = faDay.format(day);
+        button.setAttribute('aria-label', faDay.format(day) + ' ' + result.label);
+        button.setAttribute('aria-pressed', String(key === selected));
+        if (key === active.field.dataset.today) button.classList.add('date-today');
+        button.disabled = Boolean((min && key < min) || (max && key > max));
+        button.addEventListener('click', () => {
+          active.input.value = key.replace(/[0-9]/g, (digit) => faDay.format(Number(digit)));
+          active.input.dispatchEvent(new Event('input', { bubbles: true }));
+          active.input.dispatchEvent(new Event('change', { bubbles: true }));
+          closePicker(true);
+        });
+        days.append(button);
+      }
+      positionPopup();
+    } catch {
+      if (version === token && active) {
+        monthLabel.textContent = 'تاریخ را دستی وارد کن.';
+        positionPopup();
+      }
+    }
+  }
+
+  function closePicker(focus = false) {
+    if (!active) return;
+    const { trigger } = active;
+    active = undefined;
+    token++;
+    trigger.setAttribute('aria-expanded', 'false');
+    popup.hidden = true;
+    if (focus) trigger.focus();
+  }
+
+  for (const field of jalaliFields) {
+    const input = field.querySelector('input');
+    const trigger = field.querySelector('.date-open');
+    trigger.hidden = false;
+    trigger.addEventListener('click', () => {
+      const alreadyOpen = active && active.field === field;
+      closePicker();
+      if (alreadyOpen) return;
+      active = { field, input, trigger };
+      const initial = parseJalaliText(input.value) || field.dataset.today;
+      [year, month] = initial.split('/').slice(0, 2).map(Number);
+      trigger.setAttribute('aria-expanded', 'true');
+      popup.hidden = false;
+      renderJalaliMonth();
+      popup.tabIndex = -1;
+      popup.focus({ preventScroll: true });
+    });
+  }
+  for (const [control, step] of [[previous, -1], [next, 1]]) {
+    control.addEventListener('click', () => {
+      [year, month] = adjacentMonth(step);
+      renderJalaliMonth();
+    });
+  }
+  document.addEventListener('pointerdown', (event) => {
+    if (active && !popup.contains(event.target) && !active.field.contains(event.target)) closePicker();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (active && event.key === 'Escape') closePicker(true);
+  });
+  window.addEventListener('resize', positionPopup);
+  window.addEventListener('scroll', positionPopup, true);
+}
 
 document.querySelectorAll('[data-course-filter]').forEach((form) => {
   const course = form.elements.course_id;
@@ -252,3 +381,21 @@ if (homeworkAlert) {
   window.setInterval(checkHomework, 45000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkHomework(); });
 }
+
+document.querySelectorAll('[data-practice-form]').forEach((form) => {
+  const origin = form.querySelector('[data-origin]');
+  if (!origin) return;
+  const kindField = form.querySelector('[data-kind-field]');
+  const hints = form.querySelectorAll('[data-origin-hint]');
+  function syncOrigin() {
+    const local = origin.value === 'local';
+    if (kindField) {
+      kindField.hidden = !local;
+      const select = kindField.querySelector('select');
+      if (select) select.disabled = !local;
+    }
+    hints.forEach((hint) => { hint.hidden = hint.dataset.originHint !== origin.value; });
+  }
+  origin.addEventListener('change', syncOrigin);
+  syncOrigin();
+});

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, metric, empty, date_label, plan_row %}
+{% from 'ui.html' import csrf, metric, empty, date_label, plan_row, icon %}
 {% block breadcrumb %}داشبورد{% endblock %}
 {% block content %}
 <section class="hero dashboard-intro">
@@ -10,7 +10,7 @@
     {% elif courses %}<p>برای امروز برنامهٔ تأییدشده‌ای در تقویم نیست.</p>
     {% else %}<p>اولین درس را اضافه کن تا برای مطالعه برنامه بسازیم.</p>{% endif %}
     <div class="hero-actions">
-      <a class="button primary" href="{{ url_for('plans' if courses else 'courses') }}">{{ 'برنامهٔ مطالعه' if courses else 'افزودن اولین درس' }} <span aria-hidden="true">←</span></a>
+      <a class="button primary" href="{{ url_for('plans' if courses else 'courses') }}">{{ 'برنامهٔ مطالعه' if courses else 'افزودن اولین درس' }} <span class="arrow" aria-hidden="true">{{ icon('chevron-left') }}</span></a>
       {% if courses %}<a class="text-link" href="{{ url_for('activity', _anchor='study-timer') }}">تایمر مطالعه</a>{% endif %}
     </div>
   </div>
@@ -19,7 +19,7 @@
       {% if has_photo %}<img class="dashboard-image" data-photo-preview src="{{ url_for('dashboard_photo') }}" alt="تصویر انتخاب‌شده برای داشبورد">
       {% else %}<img class="dashboard-image" data-photo-preview alt="پیش‌نمایش تصویر انتخاب‌شده" hidden>{% endif %}
       <div class="photo-placeholder" {% if has_photo %}hidden{% endif %}>
-        <span class="photo-icon" aria-hidden="true"></span>
+        <span class="photo-icon" aria-hidden="true">{{ icon('image') }}</span>
         <strong>جای عکس شما</strong>
         <small>JPG، PNG یا WebP · حداکثر ۸ مگابایت</small>
       </div>
@@ -28,7 +28,7 @@
       <form method="post" action="{{ url_for('dashboard_photo') }}" enctype="multipart/form-data" class="photo-upload">
         {{ csrf() }}
         <input type="file" id="photo-input" name="photo" accept="image/jpeg,image/png,image/webp" required>
-        <label for="photo-input" class="photo-pick">{{ 'تغییر عکس' if has_photo else 'افزودن عکس' }} <span aria-hidden="true">＋</span></label>
+        <label for="photo-input" class="photo-pick">{{ 'تغییر عکس' if has_photo else 'افزودن عکس' }} {{ icon('plus') }}</label>
         <button type="submit" class="button primary photo-save">ذخیرهٔ عکس</button>
         <span class="photo-feedback" role="status"></span>
       </form>
@@ -41,19 +41,19 @@
   </figure>
 </section>
 <div class="metrics dashboard-metrics">
-  {{ metric('▤', 'درس‌های فعال', courses|length, 'درس') }}
-  {{ metric('◷', 'مطالعهٔ امروز', actual[g.today], 'دقیقه', 'mint') }}
-  {{ metric('▦', 'جلسه‌های امروز', today_items|length, 'جلسه', 'peach') }}
-  {{ metric('◆', 'آزمون‌های پیش رو', exam_count, 'آزمون', 'blue') }}
+  {{ metric('book', 'درس‌های فعال', courses|length, 'درس') }}
+  {{ metric('timer', 'مطالعهٔ امروز', actual[g.today], 'دقیقه', 'mint') }}
+  {{ metric('calendar-days', 'جلسه‌های امروز', today_items|length, 'جلسه', 'peach') }}
+  {{ metric('graduation', 'آزمون‌های پیش رو', exam_count, 'آزمون', 'blue') }}
 </div>
 <div class="columns dashboard-grid">
   <section class="card">
-    <header class="card-head"><h2>برنامهٔ امروز</h2><a class="text-link" href="{{ url_for('calendar') }}">تقویم مطالعه ←</a></header>
+    <header class="card-head"><h2>برنامهٔ امروز</h2><a class="text-link" href="{{ url_for('calendar') }}">تقویم مطالعه {{ icon('chevron-left') }}</a></header>
     {% for item in today_items %}{{ plan_row(item) }}
     {% else %}{% call empty('امروز جلسه‌ای ثبت نشده', 'در صفحهٔ برنامه پیش‌نویس بساز و آن را تأیید کن.') %}<a class="button subtle" href="{{ url_for('plans') }}">رفتن به برنامه</a>{% endcall %}{% endfor %}
   </section>
   <section class="card">
-    <header class="card-head"><h2>مطالعهٔ ۷ روز اخیر</h2><a class="text-link" href="{{ url_for('reports') }}">گزارش‌ها ←</a></header>
+    <header class="card-head"><h2>مطالعهٔ ۷ روز اخیر</h2><a class="text-link" href="{{ url_for('reports') }}">گزارش‌ها {{ icon('chevron-left') }}</a></header>
     {% if actual.values()|sum %}
     <div class="mini-chart" role="group" aria-label="دقایق مطالعه در هفت روز">
       {% for day in week %}<div class="bar-item"><div class="bar-track"><span style="height:{{ (100 * actual[day] / peak)|round }}%"></span></div><b>{{ actual[day]|fa }}</b><small>{{ day|dayname }}</small></div>{% endfor %}
@@ -63,7 +63,7 @@
 </div>
 <div class="columns dashboard-grid">
   <section class="card">
-    <header class="card-head"><h2>اولویت فعلی</h2><a class="text-link" href="{{ url_for('courses') }}">درس‌ها ←</a></header>
+    <header class="card-head"><h2>اولویت فعلی</h2><a class="text-link" href="{{ url_for('courses') }}">درس‌ها {{ icon('chevron-left') }}</a></header>
     {% for job in jobs %}
     <div class="list-row"><span class="score-chip">{{ job.score|fa }}</span><div class="grow"><a class="row-title" href="{{ url_for('course_detail', course_id=job.course_id) }}">{{ job.label }}</a><small>{{ job.reasons|join(' · ') }}</small></div></div>
     {% else %}{{ empty('فعالیتی برای اولویت‌بندی نیست', 'برای یکی از درس‌ها مبحث، تکلیف یا آزمون تعریف کن.') }}{% endfor %}

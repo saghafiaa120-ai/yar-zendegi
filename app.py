@@ -1,4 +1,33 @@
 import os
+import subprocess
+import sys
+
+
+def _use_project_venv():
+    """Always run with the project's virtualenv when it exists."""
+    if os.environ.get('YAR_VENV_ACTIVE') == '1':
+        return
+    root = os.path.dirname(os.path.abspath(__file__))
+    venv = os.path.join(
+        root, '.venv', 'Scripts' if os.name == 'nt' else 'bin', 'python.exe' if os.name == 'nt' else 'python',
+    )
+    if not os.path.exists(venv):
+        return
+    if os.path.normcase(os.path.abspath(sys.executable)) == os.path.normcase(os.path.abspath(venv)):
+        return
+    env = dict(os.environ, YAR_VENV_ACTIVE='1')
+    code = subprocess.call([venv, *sys.argv], env=env)
+    if code and sys.stdin and sys.stdin.isatty():
+        try:
+            input('برای بستن پنجره Enter بزنید...')
+        except EOFError:
+            pass
+    raise SystemExit(code)
+
+
+_use_project_venv()
+
+import re
 import secrets
 from base64 import b64encode
 from collections import defaultdict
@@ -11,22 +40,26 @@ from random import SystemRandom
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import jdatetime
 from flask import (
-    Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, session, url_for,
+    Flask, Response, abort, current_app, flash, g, jsonify, redirect, render_template, request, send_file,
+    session, url_for,
 )
 from flask_wtf.csrf import CSRFProtect
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import delete, event, select, update
+from sqlalchemy import delete, event, inspect as sa_inspect, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from analytics import exam_readiness, rate_plan
+from icons import ICONS
 from models import (
     Activity, CalendarEntry, Commitment, Course, DashboardPhoto, DEFAULT_WEIGHTS, HomeworkReminder,
     Plan, PlanItem, PracticeAttempt, RestDay, StudyTimer, StudyTiming, Task, Topic, User, WeeklyRest, db,
 )
 from planner import FACTOR_NAMES, available_slots, focus_hour, make_work, minutes_now, solve, windows
+from question_sources import SourceUnavailable, konkur_questions, web_questions
 from practice import (
     GRADE_NAMES, TOPICS, detect_grade, generated_questions, grade_answer, recommend_topic, text_questions,
 )
@@ -37,12 +70,33 @@ class InvalidInput(ValueError):
 
 
 STATUSES = {'done': 'انجام‌شده', 'partial': 'ناتمام', 'missed': 'انجام‌نشده'}
+ATTEMPT_KINDS = {'text': 'جای‌خالی از متن درس', 'konkur': 'بانک سؤال کنکور ۱۴۰۴', 'web': 'سؤال تازه از وب'}
 WEEKDAYS = ('دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه')
 HORIZONS = {'day': 1, 'week': 7, 'month': 30}
 MIN_PASSWORD_LENGTH = 6
 PHOTO_LIMIT = 8 * 1024 * 1024
 FA_DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
 ASCII_DIGITS = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫', '01234567890123456789.')
+JALALI_MONTHS = (
+    'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+    'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
+)
+CALENDAR_MIN = date(1900, 1, 1)
+CALENDAR_MAX = date(2200, 12, 31)
+GRADE_GROUPS = (
+    ('ابتدایی', tuple((index, f'پایهٔ {name}') for index, name in enumerate(GRADE_NAMES[:6], 1))),
+    ('متوسطهٔ اول', tuple((index, f'پایهٔ {name}') for index, name in enumerate(GRADE_NAMES[6:9], 7))),
+    ('متوسطهٔ دوم', tuple((index, f'پایهٔ {name}') for index, name in enumerate(GRADE_NAMES[9:12], 10))),
+    ('دانشگاه', ((13, 'دانشگاه'),)),
+)
+
+
+def grade_label(value):
+    for _, options in GRADE_GROUPS:
+        for number, label in options:
+            if number == value:
+                return label
+    return 'فضای شخصی'
 
 
 def create_app(config=None):
@@ -76,6 +130,10 @@ def create_app(config=None):
             def sqlite_foreign_keys(connection, _):
                 connection.execute('PRAGMA foreign_keys=ON')
             db.create_all()
+            columns = {column['name'] for column in sa_inspect(db.engine).get_columns(User.__tablename__)}
+            if 'grade' not in columns:
+                with db.engine.begin() as connection:
+                    connection.execute(text('ALTER TABLE "user" ADD COLUMN grade INTEGER'))
 
     @app.cli.command('init-db')
     def init_db():
@@ -104,12 +162,19 @@ def create_app(config=None):
     app.jinja_env.globals.update(
         statuses=STATUSES, factor_names=FACTOR_NAMES, horizons=HORIZONS,
         min_password_length=MIN_PASSWORD_LENGTH, weekdays=WEEKDAYS,
+        calendar_min=CALENDAR_MIN, calendar_max=CALENDAR_MAX,
+        icons=ICONS, grade_groups=GRADE_GROUPS, attempt_kinds=ATTEMPT_KINDS,
     )
     app.jinja_env.filters.update(
         fa=lambda value: str(value).translate(FA_DIGITS).replace('.', '٫') if value is not None else '—',
         clock=clock,
         dayname=lambda day: WEEKDAYS[day.weekday()],
         duration=lambda seconds: f'{seconds // 3600:02}:{seconds // 60 % 60:02}:{seconds % 60:02}',
+        jalali_iso=jalali_iso,
+        jalali_label=jalali_label,
+        jalali_day=lambda value: str(jdatetime.date.fromgregorian(date=value).day).translate(FA_DIGITS),
+        grade_label=grade_label,
+        jalali_datetime=jalali_datetime,
     )
 
     @app.errorhandler(400)
@@ -159,11 +224,43 @@ def number(name, label, low, high, *, optional=False, parser=int):
     return result
 
 
+def parse_date(value):
+    normalized = value.strip().translate(ASCII_DIGITS)
+    if '/' in normalized:
+        parts = re.fullmatch(r'([0-9]{4})/([0-9]{1,2})/([0-9]{1,2})', normalized)
+        if not parts:
+            raise ValueError('Invalid Jalali format')
+        return jdatetime.date(*map(int, parts.groups())).togregorian()
+    parts = re.fullmatch(r'(1[2-5][0-9]{2}|1600)-([0-9]{1,2})-([0-9]{1,2})', normalized)
+    if parts:
+        return jdatetime.date(*map(int, parts.groups())).togregorian()
+    return date.fromisoformat(normalized)
+
+
+def jalali_iso(value):
+    day = jdatetime.date.fromgregorian(date=value)
+    return f'{day.year:04}/{day.month:02}/{day.day:02}'
+
+
+def jalali_label(value):
+    day = jdatetime.date.fromgregorian(date=value)
+    return f'{day.day} {JALALI_MONTHS[day.month - 1]} {day.year}'.translate(FA_DIGITS)
+
+
+def jalali_datetime(value):
+    if value is None:
+        return '—'
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    local = value.astimezone(ZoneInfo(g.user.timezone if g.user else 'Asia/Tehran'))
+    return f'{jalali_label(local.date())} · {local:%H:%M}'.translate(FA_DIGITS)
+
+
 def calendar_day(name):
     try:
-        return date.fromisoformat(request.form.get(name, '').translate(ASCII_DIGITS))
+        return parse_date(request.form.get(name, ''))
     except ValueError as exc:
-        raise InvalidInput('تاریخ معتبر وارد کنید.') from exc
+        raise InvalidInput('تاریخ شمسی معتبری مثل ۱۴۰۵/۰۹/۲۳ وارد کن.') from exc
 
 
 def minute(name):
@@ -381,6 +478,10 @@ def save_values(model, values, record=None, **parents):
 
 
 def register_routes(app):
+    @app.get('/')
+    def index():
+        return send_file(Path(app.root_path) / 'plan.html')
+
     @app.route('/login', methods=['GET', 'POST'])
     def login():
         if g.user:
@@ -405,12 +506,13 @@ def register_routes(app):
                 name = field('name', 'نام', 80)
                 email = field('email', 'ایمیل', 254).lower()
                 password = request.form.get('password', '')
+                grade = number('grade', 'مقطع تحصیلی', 1, 13, optional=True)
                 if email.count('@') != 1 or not all(email.split('@')) or any(char.isspace() for char in email):
                     raise InvalidInput('ایمیل معتبر وارد کنید.')
                 if not MIN_PASSWORD_LENGTH <= len(password) <= 128:
                     minimum = str(MIN_PASSWORD_LENGTH).translate(FA_DIGITS)
                     raise InvalidInput(f'گذرواژه باید بین {minimum} و ۱۲۸ نویسه باشد.')
-                user = User(name=name, email=email, password_hash=generate_password_hash(password))
+                user = User(name=name, email=email, password_hash=generate_password_hash(password), grade=grade)
                 db.session.add(user)
                 db.session.commit()
                 session.clear()
@@ -430,7 +532,7 @@ def register_routes(app):
         session.clear()
         return redirect(url_for('login'))
 
-    @app.get('/')
+    @app.get('/dashboard')
     @signed_in
     def dashboard():
         courses, logs, _, _, _, jobs = studies()
@@ -557,11 +659,14 @@ def register_routes(app):
         last_logs = db.session.scalars(records(Activity, course_id=course.id).where(Activity.minutes > 0)
                                       .order_by(Activity.day.desc(), Activity.id.desc()).limit(5)).all()
         habit = round(sum(log.minutes for log in last_logs) / len(last_logs)) if last_logs else g.user.session_minutes
-        grade = values.get('grade', detect_grade(g.user.background, course.name), type=int) if values.get('grade') != '' else None
+        default_grade = g.user.grade or detect_grade(g.user.background, course.name)
+        grade = values.get('grade', default_grade, type=int) if values.get('grade') != '' else None
         grade = grade if grade in range(1, 14) else None
         minutes = max(5, min(180, values.get('minutes', habit, type=int)))
         selected_kind = values.get('kind', '')
         source = values.get('source', '')[:4000]
+        origin = values.get('origin', 'local')
+        origin = origin if origin in ('local', 'konkur', 'web') else 'local'
         recommended = recommend_topic(course.name, topic.name if topic else '', grade)
         if request.method == 'POST':
             try:
@@ -576,12 +681,33 @@ def register_routes(app):
                         raise InvalidInput('چند جملهٔ کامل از درس را با نقطه یا خط جدید جدا کن و دوباره امتحان کن.')
                 elif action == 'generate':
                     kind = selected_kind or recommend_topic(course.name, topic.name if topic else '', grade)
-                    if kind not in TOPICS:
-                        raise InvalidInput('برای این مبحث یک نوع تمرین از فهرست انتخاب کن، یا از متن درس سؤال بساز.')
-                    _, start, end, _ = TOPICS[kind]
-                    if grade is not None and not start <= grade <= end:
-                        raise InvalidInput('این نوع تمرین برای پایهٔ انتخابی پیشنهاد نمی‌شود. موضوع یا پایه را تغییر بده.')
-                    questions = generated_questions(kind, grade, minutes, SystemRandom())
+                    questions = None
+                    if origin == 'konkur':
+                        try:
+                            questions = konkur_questions(
+                                Path(current_app.instance_path) / 'konkur1404.json',
+                                course.name, topic.name if topic else '', grade, minutes, SystemRandom(),
+                            )
+                            kind = 'konkur'
+                        except SourceUnavailable as exc:
+                            flash(f'{exc} سؤال‌ها با سؤال‌ساز محلی ساخته شدند.', 'error')
+                    elif origin == 'web':
+                        try:
+                            questions = web_questions(
+                                course.name, topic.name if topic else '', grade, minutes, SystemRandom(),
+                                cache_path=Path(current_app.instance_path) / 'web_questions.json',
+                            )
+                            kind = 'web'
+                        except SourceUnavailable as exc:
+                            flash(f'{exc} سؤال‌ها با سؤال‌ساز محلی ساخته شدند.', 'error')
+                    if questions is None:
+                        origin = 'local'
+                        if kind not in TOPICS:
+                            raise InvalidInput('برای این مبحث یک نوع تمرین از فهرست انتخاب کن، یا از متن درس سؤال بساز.')
+                        _, start, end, _ = TOPICS[kind]
+                        if grade is not None and not start <= grade <= end:
+                            raise InvalidInput('این نوع تمرین برای پایهٔ انتخابی پیشنهاد نمی‌شود. موضوع یا پایه را تغییر بده.')
+                        questions = generated_questions(kind, grade, minutes, SystemRandom())
                 else:
                     abort(400)
                 attempt = PracticeAttempt(
@@ -597,7 +723,7 @@ def register_routes(app):
                                       .order_by(PracticeAttempt.id.desc()).limit(5)).all()
         return render_template(
             'practice.html', course=course, topic=topic, grade=grade, minutes=minutes, recommended=recommended,
-            topics=TOPICS, grades=GRADE_NAMES, kind=selected_kind, source=source, attempts=attempts,
+            topics=TOPICS, grades=GRADE_NAMES, kind=selected_kind, source=source, origin=origin, attempts=attempts,
         )
 
     @app.route('/courses/<int:course_id>/practice/<int:attempt_id>', methods=['GET', 'POST'])
@@ -622,7 +748,7 @@ def register_routes(app):
         correct = sum(item['status'] == 'correct' for item in (attempt.results or []))
         return render_template(
             'practice_attempt.html', course=course, attempt=attempt, correct=correct,
-            title=TOPICS[attempt.kind][0] if attempt.kind in TOPICS else 'جای‌خالی از متن درس',
+            title=TOPICS[attempt.kind][0] if attempt.kind in TOPICS else ATTEMPT_KINDS.get(attempt.kind, 'جای‌خالی از متن درس'),
         )
 
     @app.route('/homework', methods=['GET', 'POST'])
@@ -751,14 +877,30 @@ def register_routes(app):
     def study_timer():
         return form_change(url_for('activity', _anchor='study-timer'), change_timer)
 
+    @app.get('/dates/jalali')
+    @signed_in
+    def jalali_month():
+        year = request.args.get('year', 0, type=int)
+        month = request.args.get('month', 0, type=int)
+        if not (1200 <= year <= 1600 and 1 <= month <= 12):
+            abort(400)
+        first = jdatetime.date(year, month, 1)
+        next_month = jdatetime.date(year + (month == 12), month % 12 + 1, 1)
+        return jsonify(
+            label=f'{JALALI_MONTHS[month - 1]} {year}'.translate(FA_DIGITS),
+            offset=(first.togregorian().weekday() - 5) % 7,
+            days=(next_month.togregorian() - first.togregorian()).days,
+        )
+
     @app.route('/calendar', methods=['GET', 'POST'])
     @signed_in
     def calendar():
         try:
-            selected = date.fromisoformat(request.args.get('day', g.today.isoformat()))
-            if not 1900 <= selected.year <= 2200:
+            selected = parse_date(request.args.get('day', g.today.isoformat()))
+            if not CALENDAR_MIN <= selected <= CALENDAR_MAX:
                 raise ValueError
         except ValueError:
+            flash('تاریخ انتخابی تقویم معتبر نیست.', 'error')
             selected = g.today
         if request.method == 'POST':
             return form_change(url_for('calendar', day=selected), lambda: change_calendar(selected))
@@ -942,8 +1084,8 @@ def change_calendar(selected):
     if action != 'save':
         abort(400)
     day = calendar_day('day')
-    if not 1900 <= day.year <= 2200:
-        raise InvalidInput('تاریخ تقویم باید بین سال ۱۹۰۰ و ۲۲۰۰ میلادی باشد.')
+    if not CALENDAR_MIN <= day <= CALENDAR_MAX:
+        raise InvalidInput(f'تاریخ تقویم باید بین {jalali_iso(CALENDAR_MIN).translate(FA_DIGITS)} و {jalali_iso(CALENDAR_MAX).translate(FA_DIGITS)} باشد.')
     title = field('title', 'عنوان')
     note = field('note', 'یادداشت', 1000, False)
     course_id = number('course_id', 'درس', 1, 2147483647, optional=True)
@@ -1180,6 +1322,7 @@ def save_settings():
         values = {
             'name': field('name', 'نام', 80), 'background': field('background', 'وضعیت تحصیلی', 180, False),
             'goal': field('goal', 'هدف', 300, False), 'timezone': zone, 'daily_limit': limit,
+            'grade': number('grade', 'مقطع تحصیلی', 1, 13, optional=True),
             'start_minute': start, 'end_minute': end, 'focus_minute': focus,
             'session_minutes': session_length, 'break_minutes': rest, 'reserve_minutes': reserve,
         }
@@ -1220,4 +1363,55 @@ def save_settings():
 
 
 if __name__ == '__main__':
-    create_app().run()
+    import socket
+    import threading
+    import webbrowser
+    from urllib.request import urlopen
+
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+    except (AttributeError, ValueError):
+        pass
+
+    def port_open(number):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.settimeout(0.4)
+            return probe.connect_ex(('127.0.0.1', number)) == 0
+
+    def already_running(number):
+        try:
+            with urlopen(f'http://127.0.0.1:{number}/login', timeout=1.5) as response:
+                return response.status == 200 and 'یار زندگی'.encode('utf-8') in response.read()
+        except Exception:
+            return False
+
+    def pause():
+        if os.name == 'nt' and sys.stdin and sys.stdin.isatty():
+            try:
+                input('برای بستن این پنجره Enter بزنید...')
+            except EOFError:
+                pass
+
+    port = int(os.environ.get('PORT', '5000'))
+    if port_open(port) and already_running(port):
+        url = f'http://127.0.0.1:{port}'
+        print(f'\nیار زندگی از قبل روی {url} در حال اجراست؛ مرورگر باز می‌شود.\n', flush=True)
+        if os.environ.get('YAR_NO_BROWSER') != '1':
+            webbrowser.open(url)
+        raise SystemExit(0)
+    while port < 65000 and port_open(port):
+        port += 1
+    url = f'http://127.0.0.1:{port}'
+    try:
+        application = create_app()
+        print(f'\nیار زندگی روی {url} اجرا شد. برای توقف Ctrl+C را بزنید.\n', flush=True)
+        if os.environ.get('YAR_NO_BROWSER') != '1':
+            threading.Timer(0.9, lambda: webbrowser.open(url)).start()
+        application.run(host='127.0.0.1', port=port)
+    except KeyboardInterrupt:
+        pass
+    except Exception as exc:
+        print(f'\nاجرای یار زندگی ممکن نشد: {exc}\n', file=sys.stderr)
+        pause()
+        raise SystemExit(1)

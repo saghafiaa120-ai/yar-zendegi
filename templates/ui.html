@@ -1,18 +1,43 @@
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 
+{% macro icon(name, extra='') %}<svg class="icon{% if extra %} {{ extra }}{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ icons[name]|safe }}</svg>{% endmacro %}
+
 {% macro heading(title, description='') %}
 <header class="page-heading"><div><h1>{{ title }}</h1>{% if description %}<p>{{ description }}</p>{% endif %}</div>{% if caller is defined %}<div class="heading-actions">{{ caller() }}</div>{% endif %}</header>
 {% endmacro %}
 
-{% macro date_label(day) %}<time data-calendar datetime="{{ day }}" title="{{ day }}">{{ day|fa }}</time>{% endmacro %}
+{% macro date_label(day) %}<time datetime="{{ day }}">{{ day|jalali_label }}</time>{% endmacro %}
 {% macro time_label(value) %}<time class="clock" dir="ltr">{{ value|clock|fa }}</time>{% endmacro %}
 
-{% macro empty(title, body) %}
-<div class="empty"><span class="empty-mark" aria-hidden="true">◇</span><h3>{{ title }}</h3><p>{{ body }}</p>{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{% macro date_input(name, label, value, minimum=none, maximum=none) %}
+<div class="date-field" data-jalali-field data-url="{{ url_for('jalali_month') }}" data-today="{{ g.today|jalali_iso }}">
+  <label>{{ label }}
+    <input type="text" name="{{ name }}" value="{{ value|jalali_iso|fa }}" maxlength="10" dir="ltr"
+      placeholder="۱۴۰۵/۰۹/۲۳" title="سال/ماه/روز، مثل ۱۴۰۵/۰۹/۲۳" autocomplete="off" required
+      {% if minimum %}data-min="{{ minimum|jalali_iso }}"{% endif %}
+      {% if maximum %}data-max="{{ maximum|jalali_iso }}"{% endif %}>
+  </label>
+  <button class="date-open" type="button" aria-label="باز کردن تقویم شمسی" aria-controls="jalali-picker" aria-expanded="false" hidden>{{ icon('calendar') }}</button>
+</div>
 {% endmacro %}
 
-{% macro metric(icon, label, value, unit='', theme='olive') %}
-<div class="metric card"><span class="metric-icon {{ theme }}" aria-hidden="true">{{ icon }}</span><span class="metric-label">{{ label }}</span><strong>{{ value|fa }} {% if unit %}<small>{{ unit }}</small>{% endif %}</strong></div>
+{% macro grade_select(name, value=none, required=false, placeholder='انتخاب مقطع تحصیلی') %}
+<label>مقطع تحصیلی<select name="{{ name }}"{% if required %} required{% endif %}>
+  <option value="">{{ placeholder }}</option>
+  {% for group, options in grade_groups %}
+  <optgroup label="{{ group }}">
+    {% for number, label in options %}<option value="{{ number }}"{% if value == number %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </optgroup>
+  {% endfor %}
+</select></label>
+{% endmacro %}
+
+{% macro empty(title, body) %}
+<div class="empty"><span class="empty-mark" aria-hidden="true">{{ icon('inbox') }}</span><h3>{{ title }}</h3><p>{{ body }}</p>{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{% endmacro %}
+
+{% macro metric(icon_name, label, value, unit='', theme='olive') %}
+<div class="metric card"><span class="metric-icon {{ theme }}" aria-hidden="true">{{ icon(icon_name) }}</span><span class="metric-label">{{ label }}</span><strong>{{ value|fa }} {% if unit %}<small>{{ unit }}</small>{% endif %}</strong></div>
 {% endmacro %}
 
 {% macro num(name, label, value, low, high, optional=false, step=1) %}
