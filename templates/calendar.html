@@ -32,7 +32,7 @@
     {% for day in days %}
     <a class="calendar-day{% if day in rests %} rest-day{% endif %}" href="{{ url_for('calendar', day=day) }}"{% if day == selected %} aria-current="true"{% endif %}>
       <small>{{ day|dayname }}</small><time data-calendar="day" datetime="{{ day }}" title="{{ day }}">{{ day.day|fa }}</time>
-      <span class="calendar-day-status">{% if day in rests %}استراحت{% elif entries[day] or planned[day] %}{{ (entries[day]|length + planned[day]|length)|fa }} مورد{% elif day == g.today %}امروز{% endif %}</span>
+      <span class="calendar-day-status">{% if day in rests %}استراحت{% elif entries[day] or planned[day] or deadlines[day] %}{{ (entries[day]|length + planned[day]|length + deadlines[day]|length)|fa }} مورد{% elif day == g.today %}امروز{% endif %}</span>
     </a>
     {% endfor %}
   </nav>
@@ -75,7 +75,13 @@
     <h3 class="spaced">جلسه‌های تأییدشدهٔ برنامه‌ریز</h3>
     {% for item in planned[selected] %}{{ plan_row(item) }}{% endfor %}
     {% endif %}
-    {% if not planned[selected] and not entries[selected] %}<p class="muted spaced">برای این روز جلسه یا یادداشتی ثبت نشده است.</p>{% endif %}
+    {% if deadlines[selected] %}
+    <h3 class="spaced">مهلت تحویل تکلیف‌ها</h3>
+    {% for task in deadlines[selected] %}
+    <div class="list-row"><div class="grow"><a class="row-title" href="{{ url_for('homework', _anchor='homework-' ~ task.id) }}">{{ task.name }}</a><small>{{ task.course.name }}</small></div><span class="pill">تحویل</span></div>
+    {% endfor %}
+    {% endif %}
+    {% if not planned[selected] and not entries[selected] and not deadlines[selected] %}<p class="muted spaced">برای این روز جلسه یا یادداشتی ثبت نشده است.</p>{% endif %}
   </section>
   <section class="card" id="calendar-entry">
     <header class="card-head"><h2>برنامه یا یادداشت جدید</h2></header>

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, heading, date_label, time_label, field, num %}
+{% macro homework_fields(task=none) %}
+{% set reminder = task.reminder if task else none %}
+<div class="form-grid">
+  {{ field('name', 'عنوان تکلیف', task.name if task else '') }}
+  {% if not task %}
+  <label>درس<select name="course_id" required><option value="">انتخاب درس</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.name }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <label>مهلت تحویل (میلادی)<input type="date" name="due" value="{{ task.due if task else g.today }}" required></label>
+  {{ num('estimate','زمان لازم برای انجام (دقیقه)',task.estimate if task else 30,5,7200) }}
+  {{ num('lead_days','چند روز قبل از تحویل یادآوری شود',reminder.lead_days if reminder else 1,0,30) }}
+  <label>ساعت یادآوری<input type="time" name="reminder_time" value="{{ reminder.start_minute|clock if reminder else '18:00' }}" required></label>
+</div>
+<label class="check"><input type="checkbox" name="reminder_enabled"{% if not reminder or reminder.enabled %} checked{% endif %}>یادآوری فعال باشد</label>
+<label>توضیحات تکلیف (اختیاری)<textarea name="note" rows="3" maxlength="600">{{ reminder.note if reminder else '' }}</textarea></label>
+{% endmacro %}
+{% block title %}تکلیف‌ها{% endblock %}
+{% block breadcrumb %}تکلیف‌ها{% endblock %}
+{% block content %}
+{% call heading('تکلیف‌ها', 'تکلیف و مهلت تحویلش را ثبت کن. برنامه‌ریز از زمان تخمینی برای جا دادن تکلیف در برنامه استفاده می‌کند.') %}
+<a href="#add-homework" class="button primary">＋ تکلیف تازه</a>
+{% endcall %}
+<section class="card homework-notifications section-help">
+  <div>
+    <h2>یادآوری تکلیف‌ها</h2>
+    <p class="hint">یادآوری‌های رسیده داخل یار زندگی دیده می‌شوند. وقتی برنامه در مرورگر باز است، می‌توانی اعلان مرورگر هم دریافت کنی.</p>
+    <p class="hint" data-notification-status role="status"></p>
+  </div>
+  <button class="button subtle" type="button" data-homework-notifications hidden>فعال کردن اعلان مرورگر</button>
+</section>
+<div class="columns align-start">
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><h2>در انتظار انجام</h2><span class="pill">{{ pending|length|fa }} تکلیف</span></header>
+      {% for task in pending %}
+      <article class="homework-item" id="homework-{{ task.id }}">
+        <div class="homework-title">
+          <div><h3>{{ task.name }}</h3><span class="hint">{{ task.course.name }} · {{ task.estimate|fa }} دقیقه</span></div>
+          {% if task.due < g.today %}<span class="pill warning">مهلت گذشته</span>
+          {% elif task.due == g.today %}<span class="pill warning">تحویل امروز</span>
+          {% elif task.id in due_ids %}<span class="pill">یادآوری رسیده</span>{% endif %}
+        </div>
+        <p class="hint">تحویل {{ date_label(task.due) }}{% if task.reminder and not task.reminder.enabled %} · یادآوری خاموش است
+          {% else %} · یادآوری {{ date_label(reminders[task.id][0]) }}، {{ time_label(reminders[task.id][1]) }}{% endif %}</p>
+        {% if task.reminder and task.reminder.note %}<p class="multiline">{{ task.reminder.note }}</p>{% endif %}
+        <form method="post" class="spaced">
+          {{ csrf() }}<input type="hidden" name="task_id" value="{{ task.id }}">
+          <button class="button subtle" name="action" value="complete" type="submit">✓ انجام شد</button>
+        </form>
+        <details class="spaced"><summary>ویرایش تکلیف و یادآوری</summary>
+          <form method="post" class="stack spaced">
+            {{ csrf() }}<input type="hidden" name="task_id" value="{{ task.id }}">
+            {{ homework_fields(task) }}
+            <div><button class="button primary" name="action" value="save" type="submit">ذخیرهٔ تغییر</button></div>
+          </form>
+        </details>
+      </article>
+      {% else %}<p class="muted">تکلیفی در انتظار انجام نیست.</p>{% endfor %}
+    </section>
+    {% if completed %}
+    <details class="card"><summary>تکلیف‌های انجام‌شده ({{ completed|length|fa }})</summary>
+      {% for task in completed %}
+      <div class="list-row"><div class="grow"><b>{{ task.name }}</b><small>{{ task.course.name }} · {{ date_label(task.due) }}</small></div>
+        <form method="post">{{ csrf() }}<input type="hidden" name="task_id" value="{{ task.id }}">
+          <button class="button subtle" name="action" value="reopen" type="submit">بازگشایی</button>
+        </form>
+      </div>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </div>
+  <section class="card" id="add-homework">
+    <header class="card-head"><h2>ثبت تکلیف تازه</h2></header>
+    {% if courses %}
+    <p class="hint section-help">برای یادآوری در همان روز تحویل، تعداد روزهای قبل را صفر بگذار.</p>
+    <form method="post" class="stack">
+      {{ csrf() }}{{ homework_fields() }}
+      <div><button class="button primary" name="action" value="save" type="submit">ثبت تکلیف</button></div>
+    </form>
+    {% else %}
+    <p class="hint section-help">هر تکلیف به یک درس مربوط است.</p>
+    <a class="button subtle" href="{{ url_for('courses', _anchor='new-course') }}">افزودن اولین درس</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

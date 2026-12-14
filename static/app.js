@@ -170,3 +170,85 @@ if (downloadChart && reportChart) {
     }, 'image/png');
   });
 }
+
+const homeworkAlert = document.querySelector('[data-homework-feed]');
+if (homeworkAlert) {
+  const summary = homeworkAlert.querySelector('[data-homework-summary]');
+  const notificationButton = document.querySelector('[data-homework-notifications]');
+  const notificationStatus = document.querySelector('[data-notification-status]');
+  const supported = 'Notification' in window;
+  const account = homeworkAlert.dataset.homeworkUser;
+  const enabledKey = 'yar-homework-notify-' + account;
+  const seenKey = 'yar-homework-seen-' + account;
+  const digits = new Intl.NumberFormat('fa-IR');
+  let enabled = false;
+  let seen = [];
+  let fetching = false;
+  try {
+    enabled = localStorage.getItem(enabledKey) === 'yes';
+    seen = JSON.parse(localStorage.getItem(seenKey) || '[]');
+    if (!Array.isArray(seen)) seen = [];
+  } catch {}
+  enabled = enabled && supported && Notification.permission === 'granted';
+
+  function showNotificationSetting() {
+    if (!notificationButton) return;
+    notificationButton.hidden = !supported || Notification.permission === 'denied';
+    notificationButton.textContent = enabled ? 'خاموش کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر';
+    notificationStatus.textContent = !supported ? 'این مرورگر اعلان را پشتیبانی نمی‌کند.'
+      : Notification.permission === 'denied' ? 'اجازهٔ اعلان در تنظیمات مرورگر بسته است.'
+      : enabled ? 'اعلان مرورگر فعال است.' : '';
+  }
+
+  async function checkHomework() {
+    if (fetching) return;
+    fetching = true;
+    try {
+      const response = await fetch(homeworkAlert.dataset.homeworkFeed, { headers: { Accept: 'application/json' } });
+      if (!response.ok || response.redirected) return;
+      const reminders = await response.json();
+      homeworkAlert.hidden = !reminders.length;
+      const message = reminders.length ? digits.format(reminders.length) + ' تکلیف نیاز به توجه دارد.' : '';
+      if (summary.textContent !== message) summary.textContent = message;
+      if (!supported || !enabled || Notification.permission !== 'granted') return;
+      try {
+        const latest = JSON.parse(localStorage.getItem(seenKey) || '[]');
+        if (Array.isArray(latest)) seen = [...new Set([...seen, ...latest])];
+      } catch {}
+      const fresh = reminders.filter((reminder) => !seen.includes(reminder.key));
+      if (!fresh.length) return;
+      const first = fresh[0];
+      const notification = new Notification('یادآوری تکلیف · یار زندگی', {
+        body: first.title + ' · ' + first.course + (fresh.length > 1 ? ' و ' + digits.format(fresh.length - 1) + ' تکلیف دیگر' : ''),
+        lang: 'fa', dir: 'rtl', tag: 'yar-homework-' + first.key
+      });
+      notification.onclick = () => {
+        window.focus();
+        window.location.assign(first.url);
+        notification.close();
+      };
+      seen = [...seen, ...fresh.map((reminder) => reminder.key)].slice(-100);
+      try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch {}
+    } catch {
+      // The next check can recover from a temporary connection or notification failure.
+    } finally {
+      fetching = false;
+    }
+  }
+
+  if (notificationButton) {
+    showNotificationSetting();
+    notificationButton.addEventListener('click', async () => {
+      if (enabled) enabled = false;
+      else {
+        try { enabled = await Notification.requestPermission() === 'granted'; } catch { enabled = false; }
+      }
+      try { localStorage.setItem(enabledKey, enabled ? 'yes' : 'no'); } catch {}
+      showNotificationSetting();
+      if (enabled) checkHomework();
+    });
+  }
+  checkHomework();
+  window.setInterval(checkHomework, 45000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkHomework(); });
+}

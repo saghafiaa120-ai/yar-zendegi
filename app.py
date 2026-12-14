@@ -22,8 +22,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from analytics import exam_readiness, rate_plan
 from models import (
-    Activity, CalendarEntry, Commitment, Course, DashboardPhoto, DEFAULT_WEIGHTS, Plan, PlanItem,
-    RestDay, StudyTimer, StudyTiming, Task, Topic, User, WeeklyRest, db,
+    Activity, CalendarEntry, Commitment, Course, DashboardPhoto, DEFAULT_WEIGHTS, HomeworkReminder,
+    Plan, PlanItem, RestDay, StudyTimer, StudyTiming, Task, Topic, User, WeeklyRest, db,
 )
 from planner import FACTOR_NAMES, available_slots, focus_hour, make_work, minutes_now, solve, windows
 from practice import practice_context, web_practice
@@ -321,11 +321,49 @@ def task_fields(course):
     if topic_id is not None:
         owned(Topic, topic_id, course_id=course.id)
     return {
-        'name': field('name', 'عنوان'), 'kind': kind, 'topic_id': topic_id,
-        'due': calendar_day('due'), 'estimate': number('estimate', 'زمان لازم', 5, 7200),
+        **task_basics(), 'kind': kind, 'topic_id': topic_id,
         'grade': number('grade', 'نمرهٔ واقعی', 0, 20, optional=True, parser=float),
         'done': 'done' in request.form,
     }
+
+
+def task_basics():
+    return {
+        'name': field('name', 'عنوان'), 'due': calendar_day('due'),
+        'estimate': number('estimate', 'زمان لازم', 5, 7200),
+    }
+
+
+def homework_tasks(*, pending_only=False):
+    query = records(Task, kind='assignment').join(Course).where(Course.archived.is_(False))
+    if pending_only:
+        query = query.where(Task.done.is_(False))
+    return db.session.scalars(
+        query.options(joinedload(Task.reminder), joinedload(Task.course)).order_by(Task.due, Task.id),
+    ).all()
+
+
+def reminder_time(task):
+    setting = task.reminder
+    lead = setting.lead_days if setting else 1
+    return date.fromordinal(max(1, task.due.toordinal() - lead)), setting.start_minute if setting else 1080
+
+
+def due_reminders(tasks):
+    now = (g.today, minutes_now(g.now))
+    for task in tasks:
+        if not task.done and (task.reminder is None or task.reminder.enabled):
+            when = reminder_time(task)
+            if when <= now:
+                yield task, when
+
+
+def retire_finished_homework(task):
+    if task.kind != 'assignment' or not task.done:
+        return
+    for item in plan_items(g.today, date.max):
+        if item.task_id == task.id and not item.outcome and not has_started(item.day, item.start_minute):
+            item.retired = True
 
 
 def save_values(model, values, record=None, **parents):
@@ -334,6 +372,8 @@ def save_values(model, values, record=None, **parents):
     else:
         for key, value in values.items():
             setattr(record, key, value)
+        if model is Task:
+            retire_finished_homework(record)
     commit_change()
     flash('تغییرات ذخیره شد.', 'success')
 
@@ -528,6 +568,30 @@ def register_routes(app):
             searched=searched, live=live, live_enabled=bool(app.config['BRAVE_SEARCH_API_KEY']),
         )
 
+    @app.route('/homework', methods=['GET', 'POST'])
+    @signed_in
+    def homework():
+        if request.method == 'POST':
+            return form_change(url_for('homework'), change_homework)
+        tasks = homework_tasks()
+        return render_template(
+            'homework.html', pending=[task for task in tasks if not task.done],
+            completed=[task for task in reversed(tasks) if task.done],
+            reminders={task.id: reminder_time(task) for task in tasks},
+            due_ids={task.id for task, _ in due_reminders(tasks)},
+            courses=db.session.scalars(records(Course, archived=False).order_by(Course.name)).all(),
+        )
+
+    @app.get('/homework/reminders')
+    @signed_in
+    def homework_reminders():
+        due = [
+            {'key': f'{task.id}-{day.isoformat()}-{start}', 'title': task.name,
+             'course': task.course.name, 'url': url_for('homework', _anchor=f'homework-{task.id}')}
+            for task, (day, start) in due_reminders(homework_tasks(pending_only=True))
+        ]
+        return jsonify(due)
+
     @app.route('/plan', methods=['GET', 'POST'])
     @signed_in
     def plans():
@@ -651,12 +715,17 @@ def register_routes(app):
         planned = defaultdict(list)
         for item in plan_items(days[0], days[-1]):
             planned[item.day].append(item)
+        deadlines = defaultdict(list)
+        for task in homework_tasks(pending_only=True):
+            if days[0] <= task.due <= days[-1]:
+                deadlines[task.due].append(task)
         overrides = set(db.session.scalars(select(RestDay.day).where(
             RestDay.user_id == g.user.id, RestDay.day.between(days[0], days[-1]),
         )))
         weekly = weekly_rest_days()
         return render_template(
-            'calendar.html', selected=selected, days=days, entries=entries, planned=planned, overrides=overrides,
+            'calendar.html', selected=selected, days=days, entries=entries, planned=planned, deadlines=deadlines,
+            overrides=overrides,
             rests=overrides | {day for day in days if day.weekday() in weekly},
             previous=selected - timedelta(days=7), following=selected + timedelta(days=7),
             courses=db.session.scalars(records(Course, archived=False).order_by(Course.name)).all(),
@@ -727,7 +796,7 @@ def register_routes(app):
 
         payload = {'profile': serialize(g.user)}
         for model in (
-            Course, Topic, Task, Commitment, CalendarEntry, RestDay, WeeklyRest,
+            Course, Topic, Task, HomeworkReminder, Commitment, CalendarEntry, RestDay, WeeklyRest,
             Plan, PlanItem, Activity, StudyTimer, StudyTiming,
         ):
             payload[model.__tablename__] = [serialize(row) for row in db.session.scalars(records(model))]
@@ -752,6 +821,43 @@ def register_routes(app):
         session.clear()
         flash('حساب و داده‌های آن حذف شد.', 'success')
         return redirect(url_for('login'))
+
+
+def change_homework():
+    action = request.form.get('action')
+    task_id = number('task_id', 'تکلیف', 1, 2147483647, optional=True)
+    task = owned(Task, task_id, kind='assignment') if task_id else None
+    if task is not None and task.course.archived:
+        raise InvalidInput('برای ویرایش تکلیف، ابتدا درس را از بایگانی بازیابی کن.')
+    if action in {'complete', 'reopen'} and task is not None:
+        task.done = action == 'complete'
+        retire_finished_homework(task)
+        commit_change()
+        flash('وضعیت تکلیف به‌روز شد.', 'success')
+        return
+    if action != 'save':
+        abort(400)
+    details = task_basics()
+    reminder = {
+        'lead_days': number('lead_days', 'فاصله تا تحویل', 0, 30),
+        'start_minute': minute('reminder_time'),
+        'enabled': 'reminder_enabled' in request.form,
+        'note': field('note', 'توضیحات تکلیف', 600, False),
+    }
+    if task is None:
+        course = owned(Course, number('course_id', 'درس', 1, 2147483647), archived=False)
+        task = Task(user_id=g.user.id, course_id=course.id, kind='assignment', **details)
+        db.session.add(task)
+    else:
+        for key, value in details.items():
+            setattr(task, key, value)
+    if task.reminder is None:
+        task.reminder = HomeworkReminder(user_id=g.user.id, **reminder)
+    else:
+        for key, value in reminder.items():
+            setattr(task.reminder, key, value)
+    commit_change()
+    flash('تکلیف و زمان یادآوری ذخیره شد.', 'success')
 
 
 def change_calendar(selected):

@@ -33,7 +33,10 @@
       {% else %}{{ empty('مبحثی اضافه نشده', 'مبحث و میزان تسلطت را ثبت کن تا برنامه از جزئیات درس استفاده کند.') }}{% endfor %}
     </section>
     <section class="card">
-      <header class="card-head"><h2>آزمون‌ها و تکلیف‌ها</h2>{% if not course.archived %}<a class="text-link" href="#new-task">افزودن فعالیت ←</a>{% endif %}</header>
+      <header class="card-head"><h2>آزمون‌ها و تکلیف‌ها</h2><div class="button-row">
+        {% if not course.archived %}<a class="text-link" href="#new-task">افزودن فعالیت ←</a>{% endif %}
+        <a class="text-link" href="{{ url_for('homework') }}">مدیریت یادآوری تکلیف‌ها ←</a>
+      </div></header>
       {% for task in course.tasks %}
       <details class="disclosure"><summary><span>{{ task.name }}</span><span class="pill {{ 'success' if task.done else 'warning' if task.due < g.today else '' }}">{{ 'پایان‌یافته' if task.done else date_label(task.due) }}</span></summary>
         <p class="hint">{{ 'آزمون' if task.kind == 'exam' else 'تکلیف' }} · {{ date_label(task.due) }}{% if task.grade is not none %} · نمره {{ task.grade|fa }} از ۲۰{% endif %}</p>

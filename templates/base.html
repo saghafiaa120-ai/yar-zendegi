@@ -17,7 +17,7 @@
   <aside class="sidebar">
     <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon" aria-hidden="true"></span><span><b>یار زندگی</b><small lang="en" dir="ltr">Yar-e Zendegi</small></span></a>
     <nav class="navigation" aria-label="صفحه‌های یار زندگی">
-      {% set menu = [('dashboard','⌂','داشبورد', ['dashboard']),('courses','▤','درس‌ها',['courses','course_detail','practice']),('plans','▦','برنامه',['plans','plan_detail']),('calendar','▩','تقویم',['calendar']),('activity','◷','مطالعه',['activity']),('reports','↗','گزارش‌ها',['reports']),('settings','⚙','تنظیمات',['settings'])] %}
+      {% set menu = [('dashboard','⌂','داشبورد', ['dashboard']),('courses','▤','درس‌ها',['courses','course_detail','practice']),('homework','□','تکلیف‌ها',['homework']),('plans','▦','برنامه',['plans','plan_detail']),('calendar','▩','تقویم',['calendar']),('activity','◷','مطالعه',['activity']),('reports','↗','گزارش‌ها',['reports']),('settings','⚙','تنظیمات',['settings'])] %}
       {% for endpoint, icon, label, active in menu %}
       <a href="{{ url_for(endpoint) }}"{% if request.endpoint in active %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}</a>
       {% endfor %}
@@ -39,6 +39,11 @@
       {% for category, message in get_flashed_messages(with_categories=true) %}
       <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
       {% endfor %}
+      {% if g.user %}
+      <aside class="notice homework-alert" data-homework-feed="{{ url_for('homework_reminders') }}" data-homework-user="{{ g.user.id }}" hidden>
+        <span data-homework-summary role="status"></span> <a class="text-link" href="{{ url_for('homework') }}">دیدن تکلیف‌ها ←</a>
+      </aside>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
 {% if g.user %}</div>{% endif %}

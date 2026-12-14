@@ -50,7 +50,7 @@ class Course(db.Model):
     goal_alignment = db.Column(db.Integer, nullable=False)
     archived = db.Column(db.Boolean, nullable=False, default=False)
     topics = db.relationship('Topic', order_by='Topic.id', lazy='selectin')
-    tasks = db.relationship('Task', order_by='Task.due', lazy='selectin')
+    tasks = db.relationship('Task', order_by='Task.due', lazy='selectin', back_populates='course')
 
 
 class Topic(db.Model):
@@ -75,6 +75,17 @@ class Task(db.Model):
     done = db.Column(db.Boolean, nullable=False, default=False)
     grade = db.Column(db.Float)
     topic = db.relationship('Topic')
+    course = db.relationship('Course', back_populates='tasks')
+    reminder = db.relationship('HomeworkReminder', uselist=False)
+
+
+class HomeworkReminder(db.Model):
+    task_id = db.Column(db.ForeignKey('task.id', ondelete='CASCADE'), primary_key=True)
+    user_id = owner_column()
+    lead_days = db.Column(db.Integer, nullable=False, default=1)
+    start_minute = db.Column(db.Integer, nullable=False, default=1080)
+    enabled = db.Column(db.Boolean, nullable=False, default=True)
+    note = db.Column(db.String(600), nullable=False, default='')
 
 
 class Commitment(db.Model):

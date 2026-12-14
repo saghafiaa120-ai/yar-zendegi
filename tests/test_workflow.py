@@ -220,6 +220,39 @@ class WorkflowTest(unittest.TestCase):
             lookup.assert_called_once()
             self.assertIn('https://example.com/q', response.text)
 
+    def test_homework_reminder_calendar_and_completion(self):
+        self.seed_course()
+        self.assertIn('یادآوری تکلیف', self.client.get('/homework').text)
+        data = {
+            'action': 'save', 'course_id': 1, 'name': 'تمرین نامعادله', 'estimate': 50,
+            'due': '2026-12-17', 'lead_days': 3, 'reminder_time': '09:00',
+            'reminder_enabled': 'on', 'note': 'پرسش‌های ۱ تا ۵',
+        }
+        saved = self.client.post('/homework', data=data, follow_redirects=True)
+        self.assertIn('تمرین نامعادله', saved.text)
+        self.assertEqual(self.client.get('/homework/reminders').json, [])
+        self.assertIn('تمرین نامعادله', self.client.get('/calendar?day=2026-12-17').text)
+        draft = self.draft()
+        with self.app.app_context():
+            plan = db.session.get(Plan, 1)
+            self.assertTrue(any(item.task_id == 2 for item in plan.items))
+        stranger = self.app.test_client()
+        self.register(stranger, 'homework-outsider@example.com')
+        self.assertEqual(stranger.post('/homework', data={'action': 'complete', 'task_id': 2}).status_code, 404)
+        StudyClock.current += timedelta(hours=1)
+        alerts = self.client.get('/homework/reminders').json
+        self.assertEqual([item['title'] for item in alerts], ['تمرین نامعادله'])
+        self.assertEqual(stranger.get('/homework/reminders').json, [])
+        self.client.post('/homework', data={'action': 'complete', 'task_id': 2})
+        self.assertEqual(self.client.get('/homework/reminders').json, [])
+        self.assertNotIn('تمرین نامعادله', self.client.get('/calendar?day=2026-12-17').text)
+        self.assertIn('پیش‌نویس تازه بسازید', self.client.post(draft, data={'action': 'approve'}, follow_redirects=True).text)
+        self.client.post('/homework', data={'action': 'reopen', 'task_id': 2})
+        self.assertEqual(len(self.client.get('/homework/reminders').json), 1)
+        self.client.post('/homework', data={key: value for key, value in (data | {'task_id': 2}).items()
+                                           if key != 'reminder_enabled'})
+        self.assertEqual(self.client.get('/homework/reminders').json, [])
+
 
 if __name__ == '__main__':
     unittest.main()
