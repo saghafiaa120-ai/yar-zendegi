@@ -302,7 +302,7 @@ def course_fields():
         'importance': number('importance', 'اهمیت', 0, 100),
         'coefficient': number('coefficient', 'ضریب', 1, 5),
         'target_grade': number('target_grade', 'نمرهٔ هدف', 0, 20, parser=float),
-        'goal_alignment': number('goal_alignment', 'ارتباط با هدف', 0, 100),
+        'goal_alignment': number('goal_alignment', 'اولویت از نظر تو', 0, 100),
     }
 
 

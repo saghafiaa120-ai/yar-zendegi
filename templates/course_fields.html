@@ -7,7 +7,7 @@
   {{ num('importance', 'اهمیت (از ۱۰۰)', course.importance if course else 60, 0, 100) }}
   {{ num('coefficient', 'ضریب (از ۵)', course.coefficient if course else 3, 1, 5) }}
   {{ num('target_grade', 'نمرهٔ هدف (از ۲۰)', course.target_grade if course else 18, 0, 20, step='any') }}
-  {{ num('goal_alignment', 'ارتباط با هدف (از ۱۰۰)', course.goal_alignment if course else 50, 0, 100) }}
+  {{ num('goal_alignment', 'اولویت چقدره؟ (از ۱۰۰)', course.goal_alignment if course else 50, 0, 100) }}
 </div>
 {{ field('resource', 'منبع آموزشی یا توضیح', course.resource if course else '', 300, true) }}
 {% endmacro %}
