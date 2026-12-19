@@ -1,5 +1,6 @@
 import json
 import tempfile
+import threading
 import time
 import unittest
 from datetime import datetime
@@ -8,6 +9,7 @@ from random import Random
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
+import question_sources
 from app import create_app
 from models import PracticeAttempt, db
 from practice import normalize
@@ -94,6 +96,82 @@ class QuestionSourcesTest(unittest.TestCase):
             with self.assertRaises(RateLimited) as caught:
                 web_questions('ریاضی', 'حد', 10, 15, Random(1), cache_path=cache)
             self.assertGreater(caught.exception.retry_after, 0)
+
+    def test_concurrent_web_questions_do_not_lose_cache_entries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / 'web.json'
+            barrier = threading.Barrier(2)
+            generated = json.dumps([
+                {'prompt': 'سؤال یک؟', 'choices': ['الف', 'ب', 'ج', 'د'], 'answer': 1, 'explanation': 'الف'},
+                {'prompt': 'سؤال دو؟', 'choices': ['۱', '۲', '۳', '۴'], 'answer': 2, 'explanation': '۲'},
+            ], ensure_ascii=False)
+            results, errors = [], []
+
+            def fake_model(prompt):
+                barrier.wait(timeout=5)
+                return generated
+
+            def worker(topic):
+                try:
+                    results.append(web_questions(
+                        'ریاضی', topic, 10, 15, Random(1), cache_path=cache,
+                    ))
+                except Exception as exc:
+                    errors.append(exc)
+
+            with patch('question_sources._find_wiki_text', return_value=('عنوان', 'متن ' * 100)), \
+                 patch('question_sources._ask_model', side_effect=fake_model), \
+                 patch.object(question_sources, 'WEB_COOLDOWN_SECONDS', 0):
+                threads = [threading.Thread(target=worker, args=(topic,)) for topic in ('مشتق', 'حد')]
+                for thread in threads:
+                    thread.start()
+                for thread in threads:
+                    thread.join(timeout=10)
+            self.assertFalse(errors)
+            self.assertEqual(len(results), 2)
+            saved = json.loads(cache.read_text(encoding='utf-8'))
+            self.assertEqual(len(saved['entries']), 2)
+            self.assertTrue(all(len(entry['questions']) == 2 for entry in saved['entries'].values()))
+            self.assertEqual([path.name for path in Path(folder).iterdir() if path.name.endswith('.tmp')], [])
+
+    def test_concurrent_konkur_load_fetches_once_and_writes_atomically(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / 'bank.json'
+            calls, errors, results = [], [], []
+            calls_lock = threading.Lock()
+            rows = [{
+                'id': 'q1', 'exam_name': 'riazi_nobat1',
+                'question': 'مقدار مشتق تابع در نقطهٔ صفر چند است؟',
+                'choices': json.dumps(['۱', '۲', '۳', '۴'], ensure_ascii=False),
+                'answer_key': '1',
+            }]
+
+            def fake_fetch():
+                with calls_lock:
+                    calls.append(1)
+                time.sleep(0.15)
+                return rows
+
+            def worker():
+                try:
+                    results.append(load_konkur_bank(cache))
+                except Exception as exc:
+                    errors.append(exc)
+
+            with patch('question_sources._fetch_konkur_rows', side_effect=fake_fetch):
+                first = threading.Thread(target=worker)
+                second = threading.Thread(target=worker)
+                first.start()
+                time.sleep(0.03)
+                second.start()
+                first.join(timeout=10)
+                second.join(timeout=10)
+            self.assertFalse(errors)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(len(results), 2)
+            self.assertEqual(results[0], results[1])
+            self.assertTrue(json.loads(cache.read_text(encoding='utf-8')))
+            self.assertEqual([path.name for path in Path(folder).iterdir() if path.name.endswith('.tmp')], [])
 
 
 class PracticeSourceFlowTest(unittest.TestCase):

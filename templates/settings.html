@@ -68,9 +68,15 @@
         {% else %}<p class="hint">تعهدی ثبت نشده است.</p>{% endfor %}
       </div>
     </section>
-    <section class="card"><header class="card-head"><h2>حساب و داده‌ها</h2></header>
-      <p class="hint section-help">از این بخش می‌توانی نسخه‌ای از اطلاعات حسابت دریافت کنی.</p>
+    <section class="card" id="account-data"><header class="card-head"><h2>حساب و داده‌ها</h2></header>
+      <p class="hint section-help">از این بخش می‌توانی نسخه‌ای از اطلاعات حسابت دریافت یا فایل پشتیبان را بازیابی کنی.</p>
       <a class="button subtle" href="{{ url_for('export_data') }}">دریافت داده‌ها (JSON)</a>
+      <form method="post" action="{{ url_for('import_data') }}" enctype="multipart/form-data" class="stack spaced">
+        {{ csrf() }}
+        <label>بازیابی از فایل پشتیبان (JSON)<input type="file" name="backup" accept=".json,application/json" required></label>
+        <p class="hint">داده‌های فایل پشتیبان با شناسه‌های تازه به حساب فعلی اضافه می‌شوند. ایمیل و گذرواژه تغییر نمی‌کند و داده‌های موجود حذف نمی‌شوند.</p>
+        <div><button type="submit" class="button subtle">بازیابی داده‌ها</button></div>
+      </form>
       <details class="spaced">
         <summary>حذف حساب</summary>
         <form method="post" action="{{ url_for('delete_account') }}" class="stack spaced">

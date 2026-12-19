@@ -5,7 +5,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && addgroup --system zendegios \
     && adduser --system --ingroup zendegios zendegios
-COPY app.py models.py planner.py analytics.py practice.py ./
+COPY *.py ./
+COPY plan.html ./
 COPY templates templates
 COPY static static
 USER zendegios

@@ -27,6 +27,7 @@ def _use_project_venv():
 
 _use_project_venv()
 
+import json
 import re
 import secrets
 from base64 import b64encode
@@ -53,6 +54,7 @@ from sqlalchemy.orm import joinedload
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from analytics import exam_readiness, rate_plan
+from backup import BackupError, restore_backup
 from icons import ICONS
 from models import (
     Activity, CalendarEntry, Commitment, Course, DashboardPhoto, DEFAULT_WEIGHTS, HomeworkReminder,
@@ -75,6 +77,7 @@ WEEKDAYS = ('دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنب
 HORIZONS = {'day': 1, 'week': 7, 'month': 30}
 MIN_PASSWORD_LENGTH = 6
 PHOTO_LIMIT = 8 * 1024 * 1024
+IMPORT_LIMIT = 16 * 1024 * 1024
 FA_DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
 ASCII_DIGITS = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫', '01234567890123456789.')
 JALALI_MONTHS = (
@@ -144,6 +147,8 @@ def create_app(config=None):
     def load_user():
         if request.endpoint == 'dashboard_photo' and request.method == 'POST':
             request.max_content_length = PHOTO_LIMIT + 64 * 1024
+        elif request.endpoint == 'import_data' and request.method == 'POST':
+            request.max_content_length = IMPORT_LIMIT + 64 * 1024
         g.user = db.session.get(User, session['user_id']) if 'user_id' in session else None
         g.now = datetime.now(ZoneInfo(g.user.timezone if g.user else 'Asia/Tehran'))
         g.today = g.now.date()
@@ -184,6 +189,9 @@ def create_app(config=None):
         if error.code == 413 and request.endpoint == 'dashboard_photo':
             flash('حجم تصویر باید حداکثر ۸ مگابایت باشد.', 'error')
             return redirect(url_for('dashboard', _anchor='dashboard-photo'))
+        if error.code == 413 and request.endpoint == 'import_data':
+            flash('حجم فایل پشتیبان باید حداکثر ۱۶ مگابایت باشد.', 'error')
+            return redirect(url_for('settings', _anchor='account-data'))
         message = {
             400: 'درخواست معتبر نیست. صفحه را دوباره باز کنید.',
             404: 'این صفحه پیدا نشد.',
@@ -1007,6 +1015,40 @@ def register_routes(app):
         response = jsonify(payload)
         response.headers['Content-Disposition'] = 'attachment; filename=yar-zendegi-data.json'
         return response
+
+    @app.post('/settings/import')
+    @signed_in
+    def import_data():
+        target = url_for('settings', _anchor='account-data')
+
+        def change():
+            upload = request.files.get('backup')
+            if not upload or not upload.filename:
+                raise InvalidInput('یک فایل پشتیبان JSON انتخاب کن.')
+            content = upload.stream.read(IMPORT_LIMIT + 1)
+            if len(content) > IMPORT_LIMIT:
+                raise InvalidInput('حجم فایل پشتیبان باید حداکثر ۱۶ مگابایت باشد.')
+            try:
+                payload = json.loads(content.decode('utf-8-sig'))
+            except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+                raise InvalidInput('فایل پشتیبان باید JSON معتبر باشد.') from exc
+            try:
+                counts = restore_backup(g.user, payload, revision=g.user.revision + 1)
+            except BackupError as exc:
+                raise InvalidInput(str(exc)) from exc
+            commit_change()
+            summary = '، '.join(f'{counts[key]} {label}' for key, label in (
+                ('course', 'درس'), ('topic', 'مبحث'), ('task', 'فعالیت'),
+                ('plan', 'برنامه'), ('plan_item', 'جلسهٔ برنامه'),
+                ('activity', 'ثبت مطالعه'), ('practice_attempt', 'تمرین'),
+            ) if counts.get(key))
+            if summary:
+                summary = summary.translate(FA_DIGITS)
+                flash(f'داده‌های پشتیبان بازیابی شد ({summary}).', 'success')
+            else:
+                flash('تنظیمات پشتیبان بازیابی شد.', 'success')
+
+        return form_change(target, change)
 
     @app.post('/settings/delete-account')
     @signed_in

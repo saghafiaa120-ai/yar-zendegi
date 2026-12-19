@@ -13,10 +13,13 @@ Two optional sources are provided:
 import json
 import os
 import re
+import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 from practice import normalize, question
@@ -35,6 +38,98 @@ class RateLimited(SourceUnavailable):
             f'سرویس رایگان هوش مصنوعی هر ۴۵ ثانیه یک بار پاسخ می‌دهد؛ '
             f'حدود {self.retry_after} ثانیهٔ دیگر دوباره تلاش کن.'
         )
+
+
+_CACHE_LOCKS = {}
+_CACHE_LOCKS_GUARD = threading.Lock()
+
+
+def _thread_lock_for(path):
+    key = os.path.normcase(os.path.abspath(str(path)))
+    with _CACHE_LOCKS_GUARD:
+        lock = _CACHE_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _CACHE_LOCKS[key] = lock
+        return lock
+
+
+@contextmanager
+def cache_lock(cache_path, timeout=30):
+    """Serialize cache read/modify/write cycles across threads and processes."""
+    cache = Path(cache_path)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    thread_lock = _thread_lock_for(cache)
+    if not thread_lock.acquire(timeout=timeout):
+        raise TimeoutError('Could not acquire cache lock.')
+    fd = None
+    try:
+        lock_path = cache.with_name(cache.name + '.lock')
+        fd = os.open(str(lock_path), os.O_RDWR | os.O_CREAT, 0o600)
+        if os.name == 'nt':
+            import msvcrt
+
+            if os.fstat(fd).st_size == 0:
+                os.write(fd, b'\0')
+            deadline = time.monotonic() + timeout
+            while True:
+                os.lseek(fd, 0, os.SEEK_SET)
+                try:
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError('Could not acquire cache lock.')
+                    time.sleep(0.05)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        if fd is not None:
+            try:
+                if os.name == 'nt':
+                    import msvcrt
+
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            os.close(fd)
+        thread_lock.release()
+
+
+def _atomic_write_json(cache_path, data):
+    """Write JSON to a temporary file and atomically replace the cache file."""
+    cache = Path(cache_path)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(
+        prefix='.' + cache.name + '.', suffix='.tmp', dir=str(cache.parent),
+    )
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+            json.dump(data, handle, ensure_ascii=False)
+            handle.flush()
+            os.fsync(handle.fileno())
+        for attempt in range(10):
+            try:
+                os.replace(temp_name, cache)
+                break
+            except PermissionError:
+                if os.name != 'nt' or attempt == 9:
+                    raise
+                time.sleep(0.05)
+    except BaseException:
+        try:
+            os.unlink(temp_name)
+        except OSError:
+            pass
+        raise
 
 
 KONKUR_DATASET = 'PersianML/persian-konkur-1404'
@@ -372,36 +467,55 @@ def _fetch_konkur_rows():
     return rows
 
 
-def load_konkur_bank(cache_path, *, refresh=False):
-    """Return the cleaned question bank, downloading it once and caching locally."""
-    cache = Path(cache_path)
-    if not refresh and cache.exists():
-        try:
-            if time.time() - cache.stat().st_mtime < KONKUR_CACHE_MAX_AGE:
-                cached = json.loads(cache.read_text(encoding='utf-8'))
-                if isinstance(cached, list) and cached:
-                    return cached
-        except (OSError, ValueError):
-            pass
+def _read_cached_bank(cache, *, require_fresh):
+    if not cache.exists():
+        return None
+    try:
+        if require_fresh and time.time() - cache.stat().st_mtime >= KONKUR_CACHE_MAX_AGE:
+            return None
+        cached = json.loads(cache.read_text(encoding='utf-8'))
+        if isinstance(cached, list) and cached:
+            return cached
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _load_konkur_bank_locked(cache, refresh):
+    if not refresh:
+        cached = _read_cached_bank(cache, require_fresh=True)
+        if cached is not None:
+            return cached
     try:
         rows = _fetch_konkur_rows()
         bank = [item for item in (_build_question(row) for row in rows) if item]
         if not bank:
             raise SourceUnavailable('بانک سؤال کنکور خالی بود.')
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(bank, ensure_ascii=False), encoding='utf-8')
+        try:
+            _atomic_write_json(cache, bank)
+        except OSError:
+            pass
         return bank
     except SourceUnavailable:
         raise
     except Exception as exc:
-        if cache.exists():
-            try:
-                cached = json.loads(cache.read_text(encoding='utf-8'))
-                if isinstance(cached, list) and cached:
-                    return cached
-            except (OSError, ValueError):
-                pass
+        cached = _read_cached_bank(cache, require_fresh=False)
+        if cached is not None:
+            return cached
         raise SourceUnavailable('دریافت بانک سؤال کنکور ممکن نشد؛ اتصال اینترنت را بررسی کن.') from exc
+
+
+def load_konkur_bank(cache_path, *, refresh=False):
+    """Return the cleaned question bank, downloading it once and caching locally."""
+    cache = Path(cache_path)
+    try:
+        with cache_lock(cache):
+            return _load_konkur_bank_locked(cache, refresh)
+    except (OSError, TimeoutError) as exc:
+        cached = _read_cached_bank(cache, require_fresh=False)
+        if cached is not None:
+            return cached
+        raise SourceUnavailable('فایل بانک سؤال کنکور در دسترس نیست؛ کمی بعد دوباره تلاش کن.') from exc
 
 
 def _exam_label(exam_name):
@@ -649,7 +763,7 @@ def _read_web_cache(cache_path):
         data = json.loads(Path(cache_path).read_text(encoding='utf-8'))
         if isinstance(data, dict) and isinstance(data.get('entries'), dict):
             return {'entries': data['entries'], 'last_call': float(data.get('last_call') or 0)}
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError):
         pass
     return {'entries': {}, 'last_call': 0}
 
@@ -658,25 +772,93 @@ def _write_web_cache(cache_path, data):
     if not cache_path:
         return
     try:
-        cache = Path(cache_path)
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        with cache_lock(cache_path):
+            _atomic_write_json(cache_path, data)
+    except (OSError, TimeoutError):
+        pass
+
+
+def _cached_web_questions(cache, key):
+    entry = cache['entries'].get(key)
+    if not isinstance(entry, dict) or not isinstance(entry.get('questions'), list):
+        return None
+    if not entry['questions']:
+        return None
+    try:
+        created = float(entry.get('created') or 0)
+    except (TypeError, ValueError):
+        return None
+    if time.time() - created < WEB_CACHE_MAX_AGE:
+        return [dict(item) for item in entry['questions']]
+    return None
+
+
+def _peek_web_cache(cache_path, key):
+    if not cache_path:
+        return None
+    try:
+        cache = _read_web_cache(cache_path)
     except OSError:
+        return None
+    cached = _cached_web_questions(cache, key)
+    if cached is not None:
+        return cached
+    remaining = WEB_COOLDOWN_SECONDS - (time.time() - cache['last_call'])
+    if cache['last_call'] and remaining > 0:
+        raise RateLimited(remaining)
+    return None
+
+
+def _reserve_web_call(cache_path, key):
+    """Return cached questions or atomically reserve the next model call."""
+    if not cache_path:
+        return None, time.time()
+    try:
+        with cache_lock(cache_path):
+            cache = _read_web_cache(cache_path)
+            cached = _cached_web_questions(cache, key)
+            if cached is not None:
+                return cached, cache['last_call']
+            remaining = WEB_COOLDOWN_SECONDS - (time.time() - cache['last_call'])
+            if cache['last_call'] and remaining > 0:
+                raise RateLimited(remaining)
+            reserved = time.time()
+            cache['last_call'] = reserved
+            try:
+                _atomic_write_json(cache_path, cache)
+            except OSError:
+                pass
+            return None, reserved
+    except (OSError, TimeoutError) as exc:
+        raise SourceUnavailable('فایل کش سؤال‌های وب در دسترس نیست؛ کمی بعد دوباره تلاش کن.') from exc
+
+
+def _store_web_questions(cache_path, key, questions, reserved):
+    if not cache_path:
+        return
+    try:
+        with cache_lock(cache_path):
+            cache = _read_web_cache(cache_path)
+            cache['last_call'] = max(cache['last_call'], reserved)
+            cache['entries'][key] = {'created': time.time(), 'questions': questions}
+            try:
+                _atomic_write_json(cache_path, cache)
+            except OSError:
+                pass
+    except (OSError, TimeoutError):
         pass
 
 
 def web_questions(course_name, topic_name, grade, minutes, rng, cache_path=None):
     count = max(3, min(5, minutes // 5))
     key = f'{normalize(course_name)}|{normalize(topic_name or "")}|{grade or 0}|{count}'
-    cache = _read_web_cache(cache_path)
-    entry = cache['entries'].get(key)
-    if isinstance(entry, dict) and isinstance(entry.get('questions'), list) and entry['questions']:
-        if time.time() - float(entry.get('created') or 0) < WEB_CACHE_MAX_AGE:
-            return [dict(item) for item in entry['questions']]
-    remaining = WEB_COOLDOWN_SECONDS - (time.time() - cache['last_call'])
-    if cache['last_call'] and remaining > 0:
-        raise RateLimited(remaining)
+    cached = _peek_web_cache(cache_path, key)
+    if cached is not None:
+        return cached
     title, extract = _find_wiki_text(course_name, topic_name)
+    cached, reserved = _reserve_web_call(cache_path, key)
+    if cached is not None:
+        return cached
     subject = topic_name or course_name
     prompt = (
         f'از متن زیر دربارهٔ «{title}» دقیقاً {count} سؤال چهارگزینه‌ای برای درس «{subject}» بساز.\n'
@@ -687,8 +869,6 @@ def web_questions(course_name, topic_name, grade, minutes, rng, cache_path=None)
         'سؤال‌ها فارسی و در سطح پایهٔ تحصیلی انتخاب‌شده باشند؛ فقط بر اساس اطلاعات متن زیر بساز '
         'و پاسخ‌ها از متن قابل استنباط باشند.\n\nمتن:\n' + extract[:2400]
     )
-    cache['last_call'] = time.time()
-    _write_web_cache(cache_path, cache)
     try:
         content = _ask_model(prompt)
         questions = _parse_generated(content, count)
@@ -698,6 +878,5 @@ def web_questions(course_name, topic_name, grade, minutes, rng, cache_path=None)
         raise SourceUnavailable('پاسخ سرویس هوش مصنوعی قابل استفاده نبود؛ دوباره تلاش کن.') from exc
     for item in questions:
         item['source'] = f'جستجوی وب · ویکی‌پدیا: «{title}»'
-    cache['entries'][key] = {'created': time.time(), 'questions': questions}
-    _write_web_cache(cache_path, cache)
+    _store_web_questions(cache_path, key, questions, reserved)
     return questions
